@@ -17,7 +17,7 @@ pub(crate) fn pending() -> bool {
     entries.flatten().any(|e| {
         let p = e.path();
         e.file_name().to_string_lossy().starts_with("draft-")
-            && !p.join("closed").exists()
+            && !p.join("closed").is_file()
             && (p.join("a.json").exists() || p.join("b.json").exists())
             && File::options()
                 .read(true)

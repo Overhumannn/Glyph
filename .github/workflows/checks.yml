@@ -41,11 +41,16 @@ jobs:
         run: python tools/test_crash_windows.py target/release/glyph.exe
 
   browser:
+    defaults:
+      run:
+        shell: bash
     strategy:
       fail-fast: false
       matrix:
         include:
           - { os: ubuntu-24.04, engine: chromium }
+          - { os: windows-latest, engine: chromium, channel: chrome }
+          - { os: windows-latest, engine: chromium, channel: msedge }
           - { os: ubuntu-24.04, engine: firefox }
           - { os: macos-latest, engine: webkit }
     runs-on: ${{ matrix.os }}
@@ -60,15 +65,29 @@ jobs:
           node-version: 22
       - run: rustup toolchain install 1.96.0 --profile minimal --target wasm32-wasip1
       - run: rustup override set 1.96.0
-      - run: python3 web/build.py dist/Glyph.html
+      - run: python web/build.py dist/Glyph.html
       - run: npm install --no-save --package-lock=false playwright@1.62.1
-      - run: npx --no-install playwright install --with-deps "$GLYPH_TEST_ENGINE"
+      - if: runner.os != 'Windows'
+        run: npx --no-install playwright install --with-deps "$GLYPH_TEST_ENGINE"
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          BROWSER_CHANNEL: ${{ matrix.channel }}
+        run: |
+          $path = if ($env:BROWSER_CHANNEL -eq 'chrome') {
+            Join-Path $env:ProgramFiles 'Google/Chrome/Application/chrome.exe'
+          } else {
+            Join-Path ${env:ProgramFiles(x86)} 'Microsoft/Edge/Application/msedge.exe'
+          }
+          if (!(Test-Path -LiteralPath $path)) { npx --no-install playwright install $env:BROWSER_CHANNEL }
+          if (!(Test-Path -LiteralPath $path)) { throw 'Requested browser executable is missing' }
+          "GLYPH_TEST_BROWSER=$path" >> $env:GITHUB_ENV
       - run: node tools/test_web_library.cjs dist/Glyph.html
       - run: node tools/test_web_tabs.cjs dist/Glyph.html
       - run: node tools/test_web_recovery.cjs dist/Glyph.html
       - run: node tools/test_web_word.cjs dist/Glyph.html
       - run: node tools/test_web_scale.cjs dist/Glyph.html
-      - if: matrix.engine == 'chromium'
+      - if: runner.os == 'Linux' && matrix.engine == 'chromium'
         name: Round-trip visual regression with LibreOffice
         run: |
           sudo apt-get update -qq

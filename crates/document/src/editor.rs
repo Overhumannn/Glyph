@@ -61,7 +61,7 @@ pub struct Editor {
     undo_bytes: usize,
     revision: u64,
     next_revision: u64,
-    group_start: Option<u64>,
+    group_has_transaction: Option<bool>,
 }
 
 impl Editor {
@@ -78,7 +78,7 @@ impl Editor {
             undo_bytes: 0,
             revision: 0,
             next_revision: 1,
-            group_start: None,
+            group_has_transaction: None,
         })
     }
 
@@ -174,11 +174,11 @@ impl Editor {
 
     /// Batches composition updates into a single undo step.
     pub fn begin_group(&mut self) {
-        self.group_start.get_or_insert(self.revision);
+        self.group_has_transaction.get_or_insert(false);
     }
 
     pub fn end_group(&mut self) {
-        self.group_start = None;
+        self.group_has_transaction = None;
         self.trim_history();
     }
 
@@ -535,6 +535,9 @@ impl Editor {
     ) {
         self.selection = after_selection;
         if self.document.blocks[range.clone()] == after {
+            if before_selection != after_selection {
+                self.record_change(None, 0, self.revision, before_selection, after_selection);
+            }
             return;
         }
         let index = range.start;
@@ -565,25 +568,44 @@ impl Editor {
         let before_revision = self.revision;
         self.revision = self.next_revision;
         self.next_revision += 1;
+        self.record_change(
+            Some(change),
+            bytes,
+            before_revision,
+            before_selection,
+            after_selection,
+        );
+    }
+
+    fn record_change(
+        &mut self,
+        change: Option<Splice>,
+        bytes: usize,
+        before_revision: u64,
+        before_selection: Selection,
+        after_selection: Selection,
+    ) {
         self.redo.clear();
         self.undo_bytes += bytes;
-        if let Some(group_start) = self.group_start
+        if self.group_has_transaction == Some(true)
             && let Some(last) = self.undo.back_mut()
-            && last.before_revision == group_start
         {
-            last.changes.push(change);
+            last.changes.extend(change);
             last.bytes += bytes;
             last.after = after_selection;
             last.after_revision = self.revision;
         } else {
             self.undo.push_back(Transaction {
-                changes: vec![change],
+                changes: change.into_iter().collect(),
                 before: before_selection,
                 after: after_selection,
                 before_revision,
                 after_revision: self.revision,
                 bytes,
             });
+        }
+        if let Some(has_transaction) = &mut self.group_has_transaction {
+            *has_transaction = true;
         }
         self.trim_history();
     }

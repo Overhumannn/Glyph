@@ -143,3 +143,27 @@ proptest! {
         prop_assert_eq!(editor.document(), &modified);
     }
 }
+
+#[test]
+fn replacing_identical_text_undoes_the_selection_without_dirtying_the_document() {
+    let doc = Document::from_text("é");
+    let mut editor = Editor::new(doc.clone()).unwrap();
+    let selected = Selection {
+        anchor: doc.start(),
+        head: doc.end(),
+    };
+    editor.select(selected);
+    editor.replace("é");
+    assert_eq!(editor.revision(), 0);
+    assert_eq!(editor.selection(), Selection::caret(doc.end()));
+    editor.begin_group();
+    editor.replace("!");
+    editor.end_group();
+    editor.undo();
+    assert_eq!(editor.selection(), Selection::caret(doc.end()));
+    editor.undo();
+    assert_eq!(editor.selection(), selected);
+    assert_eq!(editor.revision(), 0);
+    editor.redo();
+    assert_eq!(editor.selection(), Selection::caret(doc.end()));
+}
