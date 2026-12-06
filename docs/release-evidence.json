@@ -3,12 +3,13 @@
   "release_decision": "NOT READY FOR RELEASE",
   "toolchain": "rustc 1.96.0 (ac68faa20 2026-05-25)",
   "native_tests": {
-    "windows_release": 42,
-    "linux_wsl_debug": 40,
+    "windows_release": 43,
+    "linux_wsl_debug": 41,
     "windows_clippy_all_features_all_targets": true,
     "native_linux_x11_open": true,
     "safari": null,
-    "macos": null
+    "macos": null,
+    "transaction_property_cases": 4096
   },
   "browser_suites": {
     "edge": {
@@ -53,9 +54,10 @@
     }
   },
   "crash_windows_first_checkpoint_seconds": [
-    0.284,
-    0.277,
-    0.272
+    0.295,
+    0.294,
+    0.283,
+    0.271
   ],
   "linux_tmpfs_enospc": {
     "manual_save_kept_previous": true,
@@ -466,21 +468,39 @@
     "origin": "local QA candidates only",
     "packages": {
       "Glyph-0.1.0-windows-x64-setup.exe": {
-        "sha256": "b83cb05933fc367174d6684bbed95a8e14a27ea2f1b6d3fded34363a3775eecc",
-        "bytes": 12106783
+        "sha256": "49822888728d4a34ab293f30d407e931bb947e253f44aad12fb60a5eaa2d7762",
+        "bytes": 12107055
       },
       "Glyph-0.1.0-windows-x64.zip": {
-        "sha256": "f9a76267d05c699e92ee51a26b4f99ad3074f10d137b3f5c6bfbdc03492ab9ab",
-        "bytes": 11928172
+        "sha256": "0d1e45b4006150ca543ced972b3493cb652332018a8eae9e0352070f91c03a3b",
+        "bytes": 11928446
       },
       "Glyph-0.1.0-web.zip": {
-        "sha256": "408a0c6cf4798bd78adbceec655e66f8f18fd80b41f4eccf4e1a8f017d54ac99",
-        "bytes": 3382881
+        "sha256": "c31a09be82720c770a2dab47d0fea30a84422b36c9b1e04b82afc92366b0e774",
+        "bytes": 3382826
       }
     }
   },
   "privacy": {
     "checked": "source tree, extracted/embedded WASM, native payloads, portable archive, NSIS installer as bytes, Web ZIP, unmodified MPL notice archives where present",
     "flagged": 0
+  },
+  "crash_windows_first_checkpoint_seconds_early_probes": [
+    0.284,
+    0.277,
+    0.272,
+    0.268,
+    0.601
+  ],
+  "short_edit_checkpoint_gate_seconds": 1.0,
+  "wasm_rebuild": {
+    "identical": true,
+    "from_worktree": "06EF2BCEB65247595CD437AA8E792505578B9D464FE848A95B7E9C54C05FFA7B",
+    "from_source_archive": "06EF2BCEB65247595CD437AA8E792505578B9D464FE848A95B7E9C54C05FFA7B"
+  },
+  "worker_cpu_profile": {
+    "samples": 419,
+    "warm_imports": 60,
+    "path": "word-worker.speedscope.json"
   }
 }

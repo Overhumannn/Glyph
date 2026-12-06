@@ -5,7 +5,9 @@ from pathlib import Path
 import tempfile
 import time
 
-from measure_windows import Desktop, Session, post, until
+from measure_windows import Desktop, Session, post, terminate, until, wait
+
+SHORT_EDIT_RECOVERY_SECONDS = 1.0
 
 
 def committed_text(root):
@@ -46,6 +48,10 @@ if __name__ == "__main__":
             type_text(first, "CheckpointA")
             until(lambda: "CheckpointA" in committed_text(recovery), seconds=3)
             seconds = time.monotonic() - began
+            if not terminate(first.proc.process, 1) or wait(first.proc.process, 3000) != 0:
+                raise RuntimeError("could not terminate the original process")
+            if seconds > SHORT_EDIT_RECOVERY_SECONDS:
+                raise AssertionError(f"short-edit recovery exceeded {SHORT_EDIT_RECOVERY_SECONDS}s: {seconds:.3f}s")
         finally:
             first.finish()
         second = Session(args.exe.resolve(), directory, desktop=desktop)
