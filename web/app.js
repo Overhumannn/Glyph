@@ -57,6 +57,7 @@ async function storeDocument(doc, item, content) {
     const lookup = index.get(item.id);
     lookup.onsuccess = () => {
       const current = lookup.result;
+      if (current) item.hidden = current.hidden;
       if ((current && (current.trashed || current.revision !== doc.revision)) || (!current && doc.revision > 0)) {
         item.id = DocModel.uuid();
         item.title += " (copy)";
@@ -75,6 +76,8 @@ async function storeDocument(doc, item, content) {
 }
 function storeBackup(doc,item,content) {
   const existing=readRecoveryEntries().get(item.id);
+  const current=existing || memory.get(item.id);
+  if (current) item.hidden=current.meta.hidden;
   if (existing && existing.meta.revision!==doc.revision) {
     item.id=DocModel.uuid();item.title+=" (copy)";
   }
@@ -90,7 +93,7 @@ function saveCurrent() {
   const version = doc.version;
   const content = doc.type === "pdf" ? doc.bytes : docTabs.snapshot();
   const text = doc.type === "pdf" ? doc.title : content.blocks.slice(0,9).map(b => b.text).join("\n");
-  const snapshot = {title:doc.title, type:doc.type, starred:doc.starred, source:doc.source, time:Date.now(), preview:text.slice(0,450)};
+  const snapshot = {title:doc.title, type:doc.type, starred:doc.starred, hidden:doc.hidden, source:doc.source, time:Date.now(), preview:text.slice(0,450)};
   if (doc.pdfSourceId) snapshot.pdfSourceId = doc.pdfSourceId;
   if (doc.importWarning) snapshot.importWarning = doc.importWarning;
   const task = saveQueue.catch(() => {}).then(async () => {
@@ -102,6 +105,7 @@ function saveCurrent() {
     }
     doc.id = meta.id;
     doc.revision = meta.revision;
+    doc.hidden = meta.hidden;
     doc.saved = version;
     if (doc.rescueId && !doc.rescueOnExit && !volatileDrafts.has(meta.id) && doc.version===version) {removeRecovery(doc.rescueId);doc.rescueId=null;}
     if (active === doc && doc.version === version) {
@@ -174,13 +178,19 @@ function documentTile(item) {
 }
 
 function renderCards() {
-  const headings = {all:"Your workspace",recent:"Recent documents",favorites:"Favorites",trash:"Trash"};
+  const headings = {all:"Your workspace",recent:"Recent documents",favorites:"Favorites",hidden:"Hidden documents",trash:"Trash"};
   $("section-heading").textContent = headings[section];
   $("quick").hidden = section !== "all";
   $("collection-heading").hidden = section !== "all";
   closeDocumentMenu(false);
-  const items = library.filter(item => Boolean(item.trashed) === (section === "trash") && (section !== "favorites" || item.starred) && item.title.toLocaleLowerCase().includes(filter))
-    .sort((a,b) => b.time - a.time);
+  const items = library.filter(item => {
+    if (!item.title.toLocaleLowerCase().includes(filter)) return false;
+    if (section === "trash") return item.trashed;
+    if (item.trashed) return false;
+    if (section === "hidden") return item.hidden;
+    if (section === "favorites") return item.starred;
+    return !item.hidden;
+  }).sort((a,b) => b.time - a.time);
   clearPreviewObservers();
   $("cards").replaceChildren();
   let offset=0;
@@ -196,8 +206,8 @@ function renderCards() {
   };
   more.onclick=()=>{const first=appendBatch();first?.focus({preventScroll:true});};
   appendBatch();
-  $("empty").textContent = items.length ? "" : filter ? "No matching documents." : section === "trash" ? "Trash is empty." : section === "favorites"
-    ? "Star a document to add it here." : "Create a document or open a file.";
+  const emptyMessages = {trash:"Trash is empty.",hidden:"No hidden documents.",favorites:"Star a document to add it here."};
+  $("empty").textContent = items.length ? "" : filter ? "No matching documents." : emptyMessages[section] || "Create a document or open a file.";
   document.querySelectorAll("[data-section]").forEach(node => node.setAttribute("aria-pressed",String(node.dataset.section === section)));
 }
 async function home() {

@@ -28,9 +28,9 @@ function removeRecovery(id) {
 }
 function rescueBeforeExit() {
   if (!active || active.type!=="document" || active.version===active.saved) return false;
-  const {id, title, source, type, starred, importWarning}=active;
+  const {id, title, source, type, starred, hidden, importWarning}=active;
   const rescueId=active.rescueId || (active.rescueId=DocModel.uuid());
-  const item={id:rescueId,title,source,type,starred,importWarning,revision:0,time:Date.now(),emergency:true,originalId:id};
+  const item={id:rescueId,title,source,type,starred,hidden,importWarning,revision:0,time:Date.now(),emergency:true,originalId:id};
   active.rescueOnExit = writeRecovery(item,docTabs.snapshot());
   return active.rescueOnExit;
 }

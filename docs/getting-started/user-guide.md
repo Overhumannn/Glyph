@@ -4,6 +4,8 @@
 
 Open a local file with **Open or import** on desktop or **Open a file** in the browser. The library shows recent documents and filters by title. Star files for quick access. Right-click a card or open its **⋯** menu to see available file actions. Use the list control for a compact view.
 
+In the browser, choose **Hide from recents** to remove a card from Home and Recent. The document stays available in **Hidden**. Choose **Show in recents** from the card menu to bring it back.
+
 On `main`, the grid shows a large page preview. PDF cards display a raster of the original first page. Word and Glyph cards show the imported model with its available typography and layout. Preview generation stays on the device.
 
 ## Write and organise

@@ -57,13 +57,13 @@ async function readLibraryCopy(id) {
   throw new Error("The document is unavailable. Refresh the library.");
 }
 
-async function changeLibraryItem(id,change) {
+async function changeLibraryItem(id,change,{keepRevision=false}={}) {
   if (!database || memory.has(id)) {
     const entry = memory.get(id);
     if (!entry) throw new Error("The document was already deleted");
     const next = change({...entry.meta});
     if (next) {
-      next.revision=(entry.meta.revision || 0)+1;
+      if (!keepRevision) next.revision=(entry.meta.revision || 0)+1;
       if (writeRecovery(next,entry.content)) volatileDrafts.delete(id); else volatileDrafts.add(id);
       entry.meta=next;
     } else { removeRecovery(id); memory.delete(id); volatileDrafts.delete(id); }
@@ -77,7 +77,10 @@ async function changeLibraryItem(id,change) {
         if (!lookup.result) { failure = new Error("The document was already deleted"); tx.abort(); return; }
         try {
           const next = change({...lookup.result});
-          if (next) { next.revision = (lookup.result.revision || 0) + 1; index.put(next); }
+          if (next) {
+            if (!keepRevision) next.revision = (lookup.result.revision || 0) + 1;
+            index.put(next);
+          }
           else { index.delete(id); tx.objectStore("contents").delete(id); }
         } catch (error) { failure=error; tx.abort(); }
       };
@@ -103,7 +106,7 @@ function renameLibraryItem(item) {
 
 async function duplicateLibraryItem(item) {
   const {meta,content}=await readLibraryCopy(item.id);
-  const copy={...meta,id:DocModel.uuid(),title:meta.title+" (copy)",starred:false,revision:0,time:Date.now()};
+  const copy={...meta,id:DocModel.uuid(),title:meta.title+" (copy)",starred:false,hidden:false,revision:0,time:Date.now()};
   await storeDocument(copy,copy,content);
   await listDocuments(); renderCards(); status("Copy created");
 }
@@ -152,6 +155,12 @@ function showDocumentMenu(item,trigger,x,y) {
     ["Open",() => openRecent(item)],["Share…",() => shareLibraryItem(item)],
     ["Make a copy",() => duplicateLibraryItem(item)],["Rename…",() => renameLibraryItem(item)],
     [item.starred ? "Remove from favorites" : "Add to favorites",() => changeLibraryItem(item.id,meta => ({...meta,starred:!meta.starred}))],
+    [item.hidden ? "Show in recents" : "Hide from recents",async () => {
+      const hidden = !item.hidden;
+      // Visibility changes can be saved while the document is open in another tab.
+      await changeLibraryItem(item.id,meta => ({...meta,hidden}),{keepRevision:true});
+      status(hidden ? "Hidden from recents" : "Shown in recents");
+    }],
     ["Move to Trash…",() => removeLibraryItem(item)]
   ];
   for(const [name,run] of actions) {

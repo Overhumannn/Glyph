@@ -35,6 +35,34 @@ async function main() {
     const menu = page.locator("#document-menu");
     const action = name => menu.getByRole("menuitem", { name, exact: true }).click();
     const dialog = page.locator("#dialog");
+    const hiddenDoc = tile("Вторая");
+    const hiddenId = await hiddenDoc.getAttribute("data-id");
+    await hiddenDoc.locator(".doc-card").click({ button: "right" });
+    await action("Hide from recents");
+    await hiddenDoc.waitFor({ state: "detached" });
+    await page.locator('[data-section="recent"]').click();
+    assert.equal(await hiddenDoc.count(), 0);
+    await page.reload();
+    await status.filter({ hasText: "Local library" }).waitFor();
+    assert.equal(await hiddenDoc.count(), 0);
+    await page.getByRole("button", { name: "Hidden", exact: true }).click();
+    await hiddenDoc.locator(".doc-card").click();
+    await status.filter({ hasText: "Saved in this browser" }).waitFor();
+    const paragraph = page.locator("#sheet p").filter({ hasText: "Вторая — текст документа" });
+    await paragraph.click();
+    await page.keyboard.press("End");
+    await page.keyboard.insertText(" · сохранённая правка");
+    await status.filter({ hasText: "Saved in this browser" }).waitFor();
+    await page.locator("#home").click();
+    await hiddenDoc.locator(".doc-more").click();
+    await action("Show in recents");
+    await hiddenDoc.waitFor({ state: "detached" });
+    await page.locator('[data-section="all"]').click();
+    assert.equal(await hiddenDoc.getAttribute("data-id"), hiddenId);
+    await hiddenDoc.locator(".doc-card").click();
+    await paragraph.filter({ hasText: "сохранённая правка" }).waitFor();
+    await page.locator("#home").click();
+    await status.filter({ hasText: "Local library" }).waitFor();
     await tile("Первая").locator(".doc-card").click({ button: "right" });
     await action("Rename…");
     await dialog.getByRole("textbox").fill("Проект");
@@ -90,7 +118,7 @@ async function main() {
     await ephemeral.locator("#status").filter({hasText:"Browser storage is unavailable"}).waitFor();
     await ephemeral.locator("#home").click();
     assert.ok(await ephemeral.evaluate(() => !dispatchEvent(new Event("beforeunload",{cancelable:true}))));
-    console.log("Offline library actions, DOCX attachment, restore and memory-only draft protection passed.");
+    console.log("Offline library actions, hiding and restoring, DOCX attachment and memory-only draft protection passed.");
   } finally {
     await browser.close();
   }
