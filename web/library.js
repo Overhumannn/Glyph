@@ -1,5 +1,6 @@
 "use strict";
 let menuTrigger;
+let menuAnchor;
 let listView = false;
 try { listView = localStorage.getItem("glyph.libraryList") === "1"; } catch {}
 
@@ -41,6 +42,7 @@ function closeDocumentMenu(restore=true) {
     if (restore && menuTrigger.isConnected) menuTrigger.focus({preventScroll:true});
   }
   menuTrigger = null;
+  menuAnchor = null;
 }
 
 async function readLibraryCopy(id) {
@@ -156,6 +158,7 @@ function showDocumentMenu(item,trigger,x,y) {
     const row=button(name,() => {closeDocumentMenu(); return run();}); row.setAttribute("role","menuitem"); menu.append(row);
   }
   const box=trigger.getBoundingClientRect();
+  menuAnchor=box;
   menu.hidden=false; menu.style.left="0";menu.style.top="0";
   menu.style.left=Math.max(4,Math.min(x??box.left,innerWidth-menu.offsetWidth-6))+"px";
   menu.style.top=Math.max(4,Math.min(y??box.bottom,innerHeight-menu.offsetHeight-6))+"px";
@@ -170,4 +173,9 @@ document.getElementById("document-menu").onkeydown=event=>{
 };
 document.addEventListener("pointerdown",event=>{if(!event.target.closest("#document-menu"))closeDocumentMenu(false);});
 window.addEventListener("resize",()=>closeDocumentMenu(false));
-document.addEventListener("scroll",event=>{if(!event.target.closest?.("#document-menu"))closeDocumentMenu(false);},true);
+document.addEventListener("scroll",event=>{
+  if (!menuAnchor || event.target.closest?.("#document-menu")) return;
+  // A scroll event already queued when the menu opened must not dismiss it.
+  const current=menuTrigger.getBoundingClientRect();
+  if (current.left!==menuAnchor.left || current.top!==menuAnchor.top) closeDocumentMenu(false);
+},true);

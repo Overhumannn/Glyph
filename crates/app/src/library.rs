@@ -16,12 +16,14 @@ use crate::theme::Appearance;
 
 const MAX_RECENT: usize = 60;
 const MAX_METADATA_BYTES: u64 = 512 * 1024;
-pub(crate) const CARD_GAP: i32 = 14;
-pub(crate) const CARD_MAX: i32 = 216;
-pub(crate) const PREVIEW_HEIGHT: i32 = 221;
+pub(crate) const CARD_GAP: i32 = 16;
+pub(crate) const CARD_MAX: i32 = 214;
+pub(crate) const CARD_PREVIEW_RATIO: f32 = 1.25;
+pub(crate) const PREVIEW_PAPER: u32 = 0xfffdfa;
+const CARD_MIN: i32 = 192;
 
 pub(crate) fn grid_columns(width: i32) -> i32 {
-    ((width + CARD_GAP) / (CARD_MAX + CARD_GAP)).clamp(1, 5)
+    ((width + CARD_GAP) / (CARD_MIN + CARD_GAP)).clamp(1, 5)
 }
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]

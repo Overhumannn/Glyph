@@ -1,7 +1,9 @@
 //! The library uses ordinary GDI while no editor or GPU device is needed.
 use super::{Home, Target, wide};
 use crate::{
-    library::{CARD_GAP, CARD_MAX, PREVIEW_HEIGHT, Section, Thumbnail, grid_columns},
+    library::{
+        CARD_GAP, CARD_MAX, CARD_PREVIEW_RATIO, PREVIEW_PAPER, Section, Thumbnail, grid_columns,
+    },
     theme::Appearance,
 };
 use std::{collections::HashMap, ptr::null_mut};
@@ -247,15 +249,18 @@ impl Home {
         let x = rail + ((width - rail - body_width) / 2).max(12);
         let has_quick = self.section == Section::Home && self.query.trim().is_empty();
         let header_y = if has_quick { 276 } else { 150 };
-        let columns = if self.library.data.list_view {
-            1
+        let list = self.library.data.list_view;
+        let columns = if list { 1 } else { grid_columns(body_width) };
+        let card_width = if list {
+            body_width
         } else {
-            grid_columns(body_width)
+            ((body_width - CARD_GAP * (columns - 1)) / columns).min(CARD_MAX)
         };
-        let row_height = if self.library.data.list_view {
+        let preview_height = ((card_width - 2) as f32 * CARD_PREVIEW_RATIO).round() as i32;
+        let row_height = if list {
             62
         } else {
-            PREVIEW_HEIGHT + 68
+            preview_height + 62 + CARD_GAP
         };
         let rows = visible.len().div_ceil(columns as usize) as i32;
         self.scroll_max = (header_y + 48 + rows * row_height + 22 - (height - 30)).max(0);
@@ -368,11 +373,6 @@ impl Home {
             );
             self.targets.push((sample, Target::Sample));
         }
-        let card_width = if self.library.data.list_view {
-            body_width
-        } else {
-            ((body_width - CARD_GAP * (columns - 1)) / columns).min(CARD_MAX)
-        };
         for (i, entry) in visible.into_iter().enumerate() {
             let col = i as i32 % columns;
             let row = i as i32 / columns;
@@ -388,11 +388,10 @@ impl Home {
             let focused = self.selected.as_ref() == Some(&entry.path);
             c.box_(a, t.panel, if focused { t.accent } else { t.line }, 8);
             self.targets.push((a, Target::Document(entry.path.clone())));
-            let footer = if self.library.data.list_view {
+            let footer = if list {
                 a.y
             } else {
-                let cover = Area::new(a.x + 1, a.y + 1, a.w - 2, PREVIEW_HEIGHT);
-                c.box_(cover, t.cover, t.cover, 6);
+                let cover = Area::new(a.x + 1, a.y + 1, a.w - 2, preview_height);
                 let preview = self
                     .library
                     .previews
@@ -401,16 +400,22 @@ impl Home {
                 let thumbnail = preview
                     .and_then(|p| p.thumbnail.as_ref())
                     .filter(|p| p.pixels().is_some());
-                let paper_width = cover.w - 22;
+                let paper_width = cover.w;
                 let paper_height = thumbnail.map_or(paper_width * 141 / 100, |p| {
                     (i64::from(paper_width) * i64::from(p.height) / i64::from(p.width)) as i32
                 });
-                let paper = Area::new(cover.x + 11, cover.y + 11, paper_width, paper_height);
+                let paper = Area::new(cover.x, cover.y, paper_width, paper_height);
                 let frame = unsafe { SaveDC(dc) };
                 unsafe {
                     IntersectClipRect(dc, cover.x, cover.y, cover.x + cover.w, cover.y + cover.h);
+                    let corners =
+                        CreateRoundRectRgn(cover.x, cover.y, a.x + a.w - 1, a.y + a.h - 1, 14, 14);
+                    if !corners.is_null() {
+                        ExtSelectClipRgn(dc, corners, RGN_AND);
+                        DeleteObject(corners);
+                    }
                 }
-                c.box_(paper, 0xfffdfa, 0xe5dfeb, 3);
+                c.box_(cover, PREVIEW_PAPER, PREVIEW_PAPER, 0);
                 if let Some(thumbnail) = thumbnail {
                     c.raster(paper, thumbnail);
                 } else if let Some(preview) = preview {
@@ -453,32 +458,43 @@ impl Home {
                 unsafe {
                     RestoreDC(dc, frame);
                 }
+                c.box_(
+                    Area::new(cover.x, cover.y + cover.h, cover.w, 1),
+                    t.line,
+                    t.line,
+                    0,
+                );
                 cover.y + cover.h
             };
-            let list = self.library.data.list_view;
             let title_inset = if list { 76 } else { 22 };
             let label = entry.format_label();
+            let metadata_top = footer + if list { 26 } else { 32 };
             c.label(
                 &entry.title(),
-                Area::new(a.x + 11, footer + 3, a.w - title_inset, 24),
+                Area::new(
+                    a.x + 11,
+                    footer + if list { 3 } else { 5 },
+                    a.w - title_inset,
+                    24,
+                ),
                 14,
                 true,
                 t.ink,
                 DT_LEFT,
             );
             let chip_width = if label.len() > 4 { 46 } else { 36 };
-            let chip = Area::new(a.x + 11, footer + 27, chip_width, 17);
+            let chip = Area::new(a.x + 11, metadata_top + 1, chip_width, 17);
             c.box_(chip, t.tint, t.tint, 3);
             c.label(&label, chip, 9, true, t.accent, DT_CENTER);
             c.label(
                 &entry.opened_label(),
-                Area::new(chip.x + chip.w + 7, footer + 26, a.w - chip.w - 78, 20),
-                10,
+                Area::new(chip.x + chip.w + 7, metadata_top, a.w - chip.w - 78, 20),
+                if list { 10 } else { 11 },
                 false,
                 t.muted,
                 DT_LEFT,
             );
-            let actions_top = footer + if list { 8 } else { 23 };
+            let actions_top = footer + if list { 8 } else { 28 };
             let star = Area::new(a.x + a.w - 62, actions_top, 26, 27);
             let more = Area::new(a.x + a.w - 33, actions_top, 26, 27);
             c.label(

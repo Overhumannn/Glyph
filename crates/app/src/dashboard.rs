@@ -7,7 +7,10 @@ use gpui::{
 
 use crate::{
     Workspace,
-    library::{CARD_GAP, CARD_MAX, Entry, PREVIEW_HEIGHT, Preview, Section, grid_columns},
+    library::{
+        CARD_GAP, CARD_MAX, CARD_PREVIEW_RATIO, Entry, PREVIEW_PAPER, Preview, Section,
+        grid_columns,
+    },
     search,
     theme::Theme,
     ui::{Icon, brand, command, dot, icon},
@@ -387,7 +390,7 @@ impl Workspace {
         let opened = entry.opened_label();
         let path = entry.path.clone();
         let name = command(("open-entry", i), theme, false, !self.busy)
-            .h(px(51.))
+            .h(px(if width.is_some() { 54. } else { 51. }))
             .flex_1()
             .min_w_0()
             .px(px(7.))
@@ -481,23 +484,22 @@ impl Workspace {
             .bg(rgb(theme.panel));
         if let Some(width) = width {
             let path = entry.path.clone();
+            let paper_width = width - px(2.);
             let thumbnail = div()
                 .id(("open-thumbnail", i))
                 .w_full()
-                .h(px(PREVIEW_HEIGHT as f32))
+                .h(paper_width * CARD_PREVIEW_RATIO)
                 .overflow_hidden()
-                .flex()
-                .items_start()
-                .justify_center()
-                .pt(px(11.))
-                .bg(rgb(theme.cover))
+                .bg(rgb(PREVIEW_PAPER))
+                .border_b_1()
+                .border_color(rgb(theme.line))
                 .cursor_pointer()
-                .hover(move |style| style.bg(rgb(theme.hover)))
-                .child(page_preview(preview, width, theme))
+                .child(page_preview(preview, paper_width, theme))
                 .on_click(cx.listener(move |view, _, window, cx| {
                     view.open_recent(path.clone(), window, cx)
                 }));
             card.w(width)
+                .hover(move |style| style.border_color(rgb(theme.accent)))
                 .child(thumbnail)
                 .child(div().min_w_0().px(px(4.)).py(px(4.)).child(row))
                 .into_any_element()
@@ -635,14 +637,7 @@ fn theme_icon(glyph: Icon, theme: Theme) -> Div {
 }
 
 fn page_preview(preview: Option<&Preview>, width: Pixels, theme: Theme) -> Div {
-    let width = width - px(24.);
-    let paper = div()
-        .w(width)
-        .overflow_hidden()
-        .flex_shrink_0()
-        .rounded(px(3.))
-        .bg(rgb(0xfffdfa))
-        .shadow_sm();
+    let paper = div().w(width).overflow_hidden().flex_shrink_0();
     if let Some(thumbnail) = preview.and_then(|p| p.thumbnail.as_ref())
         && let Some(image) = thumbnail.image()
     {

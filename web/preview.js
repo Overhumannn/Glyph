@@ -87,7 +87,6 @@ function showDocumentPreview(node, model) {
     if (blocks.length >= 48) break;
   }
   DocModel.render({blocks},sheet,true);
-  node.style.aspectRatio = width + " / " + paper.height/15;
   node.dataset.pageWidth = width;
   node.replaceChildren(sheet);
   fitPreview(node);
@@ -113,7 +112,6 @@ async function drawPreviews() {
           image.alt = "";
           const url = URL.createObjectURL(new Blob([png],{type:"image/png"}));
           image.onload = () => {
-            node.style.aspectRatio = image.naturalWidth + " / " + image.naturalHeight;
             node.replaceChildren(image);
             URL.revokeObjectURL(url);
           };
