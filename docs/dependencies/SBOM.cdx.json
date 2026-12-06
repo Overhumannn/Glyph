@@ -6,9 +6,9 @@
     "component": {
       "type": "application",
       "name": "glyph",
-      "version": "0.1.0",
-      "bom-ref": "pkg:cargo/glyph@0.1.0",
-      "purl": "pkg:cargo/glyph@0.1.0"
+      "version": "0.1.1",
+      "bom-ref": "pkg:cargo/glyph@0.1.1",
+      "purl": "pkg:cargo/glyph@0.1.1"
     },
     "properties": [
       {
@@ -6951,9 +6951,9 @@
     {
       "type": "library",
       "name": "glyph-document",
-      "version": "0.1.0",
-      "bom-ref": "pkg:cargo/glyph-document@0.1.0",
-      "purl": "pkg:cargo/glyph-document@0.1.0",
+      "version": "0.1.1",
+      "bom-ref": "pkg:cargo/glyph-document@0.1.1",
+      "purl": "pkg:cargo/glyph-document@0.1.1",
       "properties": [
         {
           "name": "glyph:dependency-scope",
@@ -6969,9 +6969,9 @@
     {
       "type": "library",
       "name": "glyph-formats",
-      "version": "0.1.0",
-      "bom-ref": "pkg:cargo/glyph-formats@0.1.0",
-      "purl": "pkg:cargo/glyph-formats@0.1.0",
+      "version": "0.1.1",
+      "bom-ref": "pkg:cargo/glyph-formats@0.1.1",
+      "purl": "pkg:cargo/glyph-formats@0.1.1",
       "properties": [
         {
           "name": "glyph:dependency-scope",
@@ -6987,9 +6987,9 @@
     {
       "type": "library",
       "name": "glyph-storage",
-      "version": "0.1.0",
-      "bom-ref": "pkg:cargo/glyph-storage@0.1.0",
-      "purl": "pkg:cargo/glyph-storage@0.1.0",
+      "version": "0.1.1",
+      "bom-ref": "pkg:cargo/glyph-storage@0.1.1",
+      "purl": "pkg:cargo/glyph-storage@0.1.1",
       "properties": [
         {
           "name": "glyph:dependency-scope",
@@ -7005,9 +7005,9 @@
     {
       "type": "library",
       "name": "glyph-validation",
-      "version": "0.1.0",
-      "bom-ref": "pkg:cargo/glyph-validation@0.1.0",
-      "purl": "pkg:cargo/glyph-validation@0.1.0",
+      "version": "0.1.1",
+      "bom-ref": "pkg:cargo/glyph-validation@0.1.1",
+      "purl": "pkg:cargo/glyph-validation@0.1.1",
       "properties": [
         {
           "name": "glyph:dependency-scope",
@@ -7023,9 +7023,9 @@
     {
       "type": "library",
       "name": "glyph-web",
-      "version": "0.1.0",
-      "bom-ref": "pkg:cargo/glyph-web@0.1.0",
-      "purl": "pkg:cargo/glyph-web@0.1.0",
+      "version": "0.1.1",
+      "bom-ref": "pkg:cargo/glyph-web@0.1.1",
+      "purl": "pkg:cargo/glyph-web@0.1.1",
       "properties": [
         {
           "name": "glyph:dependency-scope",
@@ -26044,7 +26044,7 @@
       ]
     },
     {
-      "ref": "pkg:cargo/glyph-document@0.1.0",
+      "ref": "pkg:cargo/glyph-document@0.1.1",
       "dependsOn": [
         "pkg:cargo/proptest@1.12.0",
         "pkg:cargo/regex@1.13.2",
@@ -26056,13 +26056,13 @@
       ]
     },
     {
-      "ref": "pkg:cargo/glyph-formats@0.1.0",
+      "ref": "pkg:cargo/glyph-formats@0.1.1",
       "dependsOn": [
         "pkg:cargo/base64@0.22.1",
         "pkg:cargo/cfb@0.17.0",
         "pkg:cargo/encoding_rs@0.8.44",
-        "pkg:cargo/glyph-document@0.1.0",
-        "pkg:cargo/glyph-storage@0.1.0",
+        "pkg:cargo/glyph-document@0.1.1",
+        "pkg:cargo/glyph-storage@0.1.1",
         "pkg:cargo/hayro-cmap@0.1.1",
         "pkg:cargo/hayro-interpret@0.9.0",
         "pkg:cargo/hayro-syntax@0.9.0",
@@ -26078,10 +26078,10 @@
       ]
     },
     {
-      "ref": "pkg:cargo/glyph-storage@0.1.0",
+      "ref": "pkg:cargo/glyph-storage@0.1.1",
       "dependsOn": [
         "pkg:cargo/base64@0.22.1",
-        "pkg:cargo/glyph-document@0.1.0",
+        "pkg:cargo/glyph-document@0.1.1",
         "pkg:cargo/serde@1.0.229",
         "pkg:cargo/serde_json@1.0.154",
         "pkg:cargo/sha2@0.10.9",
@@ -26091,36 +26091,36 @@
       ]
     },
     {
-      "ref": "pkg:cargo/glyph-validation@0.1.0",
+      "ref": "pkg:cargo/glyph-validation@0.1.1",
       "dependsOn": [
         "pkg:cargo/criterion@0.8.2",
-        "pkg:cargo/glyph-document@0.1.0",
-        "pkg:cargo/glyph-storage@0.1.0",
+        "pkg:cargo/glyph-document@0.1.1",
+        "pkg:cargo/glyph-storage@0.1.1",
         "pkg:cargo/parley@0.14.0",
         "pkg:cargo/tempfile@3.27.0",
         "pkg:cargo/yrs@0.28.2"
       ]
     },
     {
-      "ref": "pkg:cargo/glyph-web@0.1.0",
+      "ref": "pkg:cargo/glyph-web@0.1.1",
       "dependsOn": [
-        "pkg:cargo/glyph-document@0.1.0",
-        "pkg:cargo/glyph-formats@0.1.0",
-        "pkg:cargo/glyph-storage@0.1.0",
+        "pkg:cargo/glyph-document@0.1.1",
+        "pkg:cargo/glyph-formats@0.1.1",
+        "pkg:cargo/glyph-storage@0.1.1",
         "pkg:cargo/serde_json@1.0.154"
       ]
     },
     {
-      "ref": "pkg:cargo/glyph@0.1.0",
+      "ref": "pkg:cargo/glyph@0.1.1",
       "dependsOn": [
         "pkg:cargo/base64@0.22.1",
         "pkg:cargo/dirs@4.0.0",
         "pkg:cargo/embed-resource@3.0.12",
         "pkg:cargo/fontique@0.14.0",
         "pkg:cargo/futures-channel@0.3.34",
-        "pkg:cargo/glyph-document@0.1.0",
-        "pkg:cargo/glyph-formats@0.1.0",
-        "pkg:cargo/glyph-storage@0.1.0",
+        "pkg:cargo/glyph-document@0.1.1",
+        "pkg:cargo/glyph-formats@0.1.1",
+        "pkg:cargo/glyph-storage@0.1.1",
         "pkg:cargo/gpui@0.2.2",
         "pkg:cargo/image@0.25.10",
         "pkg:cargo/raw-window-handle@0.6.2",

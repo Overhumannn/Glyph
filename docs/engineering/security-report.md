@@ -1,5 +1,11 @@
 # Security and licensing
 
+## v0.1.1 release checks
+
+The release workflow checks the locked dependency graph and screens the build outputs, embedded WebAssembly, source archive, installed Windows binaries, and Linux package binaries. Public web bundles have an empty local import guide. Recovery records remain in the browser profile.
+
+## v0.1.0 assessment
+
 The release assessment was recorded on December 6, 2026.
 
 | Check | Result |

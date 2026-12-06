@@ -15,7 +15,7 @@
   <a href="#get-glyph">Download v0.1.0</a> ·
   <a href="#measured-performance">Benchmarks</a>
 </p>
-<p align="center"><a href="LICENSE">Apache 2.0</a> · <a href="https://github.com/Overhumannn/Glyph/releases/tag/v0.1.0">First public release</a></p>
+<p align="center"><a href="LICENSE">Apache 2.0</a> · <a href="https://github.com/Overhumannn/Glyph/releases/tag/v0.1.0">Release notes</a></p>
 
 ## Get Glyph
 

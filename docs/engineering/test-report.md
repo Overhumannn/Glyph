@@ -1,5 +1,13 @@
 # Glyph test report
 
+## v0.1.1 reliability checks
+
+The browser recovery suite exercises blocked or quota-limited IndexedDB, two tabs editing the same draft with a stale view of browser storage, metadata updates from stale cards, trash and deletion, unavailable locks, local storage write failures, and v0.1.0 migration through a browser restart. It also verifies that an unsaved in-memory revision remains downloadable. Windows checks the selected share attachment using normalized paths.
+
+The release candidate workflow records Windows, Ubuntu, Chrome, Edge, and Firefox results for the commit packaged in each run. [Browser recovery regression](../../tools/test_web_recovery.cjs) · [Release candidates](https://github.com/Overhumannn/Glyph/actions/workflows/candidates.yml)
+
+## v0.1.0 evidence
+
 These results document the December 6, 2026 release checks.
 
 | Environment | Check | Result and boundary |

@@ -85,10 +85,12 @@ async function main() {
     await open("Find in document").click();
     await page.locator("#find-scope").selectOption("all");
     await search.fill("проверка"); await search.press("Enter");
-    assert.equal(await page.evaluate(() => CSS.highlights.get("glyph-match").values().next().value.toString()),"Проверка");
+    await page.waitForFunction(() => CSS.highlights.get("glyph-match")?.values().next().value?.toString()==="Проверка");
     await search.fill("из второй");
+    await page.locator("#find-results .find-hit").filter({hasText:"из второй"}).waitFor();
     await page.locator("#replace-all").evaluate(button => { button.closest("details").open = true; });
     await page.locator("#replacement").fill("✓"); await page.locator("#replace-all").click();
+    await page.waitForFunction(() => docTabs.snapshot().blocks.some(block => block.text.includes("✓")));
     await page.locator("#find-close").click(); await open("Заметки").click();
     assert.match(await sheet.innerText(),/✓/);
     await page.keyboard.press("Control+z"); assert.match(await sheet.innerText(),/из второй/);

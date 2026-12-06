@@ -4,6 +4,8 @@ Try the live browser editor in Chrome, Edge, or Firefox. It processes documents 
 
 Choose the download for your device. [Glyph v0.1.0 release](https://github.com/Overhumannn/Glyph/releases/tag/v0.1.0)
 
+When upgrading the standalone browser edition, export important drafts as `.glyph` files and close older Glyph tabs. Keep the original `Glyph.html` path to reuse the existing browser library.
+
 ## Windows
 
 1. Download the [Windows installer](https://github.com/Overhumannn/Glyph/releases/download/v0.1.0/Glyph-0.1.0-windows-x64-setup.exe).
