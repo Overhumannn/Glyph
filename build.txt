@@ -1,2 +1,2 @@
-Glyph browser build from source commit 4737637638b623997624399ebf5b49434837ab89
+Glyph browser build from source commit 61658b36f524de08e1c85ecb91601aebb1b44718
 Built with python web/build.py Glyph.html
