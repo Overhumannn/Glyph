@@ -15,7 +15,6 @@ const card = (page,name) => page.getByRole("button",{name,exact:true});
 const action = (page,name) => page.getByRole("menuitem",{name,exact:true}).click();
 const section = (page,name) => page.locator('[data-section="'+name+'"]').click();
 const dialog = page => page.locator("#dialog");
-const saved = /saved in this browser/i;
 
 async function configure(context,failure="unavailable") {
   context.setDefaultTimeout(18000);
@@ -63,13 +62,16 @@ async function makeDocument(page,name) {
 
 async function append(page,text) {
   await page.evaluate(text => {
+    const version=active.version;
     sheet.focus();
     const range=document.createRange();
     range.selectNodeContents(sheet.lastElementChild);
     range.collapse(false);
     getSelection().removeAllRanges();
     getSelection().addRange(range);
-    if (!document.execCommand("insertText",false,text)) throw new Error("Could not insert test text");
+    if (!document.execCommand("insertText",false,text) || active.version===version) {
+      throw new Error("The editor did not register the test edit");
+    }
   },text);
 }
 
@@ -159,9 +161,12 @@ async function conflictsAndDeletion(context) {
   const id=await makeDocument(first,"Concurrent draft");
   const second=await libraryPage(context);
   await card(second,"Concurrent draft").click();
+  const revision=await first.evaluate(() => active.revision);
+  await second.waitForFunction(({id,revision}) => active?.id===id && active.revision===revision && active.store==="recovery",{id,revision});
   await Promise.all([append(first," Changes from tab A."),append(second," Changes from tab B.")]);
-  await Promise.all([status(first,saved),status(second,saved)]);
-  const copies=await second.evaluate(() => Array.from(readRecoveryEntries().values()));
+  await Promise.all([first,second].map(page => page.waitForFunction(() =>
+    active.version>0 && active.saved===active.version && active.store==="recovery")));
+  const copies=await second.evaluate(() => navigator.locks.request("glyph.recovery",() => Array.from(readRecoveryEntries().values())));
   assert.equal(copies.length,2);
   assert.ok(copies.some(entry => entry.content.blocks[0].text.includes("tab A")));
   assert.ok(copies.some(entry => entry.content.blocks[0].text.includes("tab B")));
@@ -206,7 +211,10 @@ async function failedWrites(context,disableLocks) {
   if (!disableLocks) await page.evaluate(() => {globalThis.rejectStoragePrefix=draftPrefix;});
   await append(page," Unsaved local edit.");
   await status(page,"Download a copy to keep this draft");
-  assert.deepEqual(await backup(page,id),existing);
+  const retained=await backup(page,id);
+  // Opening the draft can update its recent timestamp while the document stays intact.
+  assert.ok(retained.meta.time>=existing.meta.time);
+  assert.deepEqual(retained,{...existing,meta:{...existing.meta,time:retained.meta.time}});
   assert.equal(await page.evaluate(() => rescueBeforeExit()),disableLocks);
   if (!disableLocks) assert.ok(await page.evaluate(() => !dispatchEvent(new Event("beforeunload",{cancelable:true}))));
   const download=page.waitForEvent("download");
