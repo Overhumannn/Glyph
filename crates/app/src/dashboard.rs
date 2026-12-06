@@ -171,7 +171,7 @@ impl Workspace {
             .gap(px(16.))
             .border_b_1()
             .border_color(rgb(theme.line))
-            .child(brand())
+            .child(brand(theme))
             .child(div().flex_1())
             .when(self.editor_open, |row| {
                 row.child(

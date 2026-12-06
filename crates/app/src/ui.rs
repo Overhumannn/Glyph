@@ -5,7 +5,7 @@ use gpui::{
 };
 
 use crate::{
-    LOGO, Screen, Workspace,
+    DARK_LOGO, LOGO, Screen, Workspace,
     library::Section,
     page,
     theme::{Appearance, Theme},
@@ -245,7 +245,7 @@ impl Workspace {
                 command("back-to-library", theme, false, enabled)
                     .h(px(38.))
                     .child(icon(Icon::Back, theme.muted))
-                    .child(brand())
+                    .child(brand(theme))
                     .on_click(cx.listener(|view, _, window, cx| {
                         view.show_library(Section::Home, window, cx)
                     })),
@@ -780,24 +780,17 @@ impl Workspace {
     }
 }
 
-pub(crate) fn brand() -> Div {
-    let logo = img(gpui::ImageSource::Resource(Resource::Embedded(LOGO.into())))
-        .absolute()
-        .size(px(31.));
+pub(crate) fn brand(theme: Theme) -> Div {
+    let mark = if theme.dark { DARK_LOGO } else { LOGO };
+    let logo = img(gpui::ImageSource::Resource(Resource::Embedded(mark.into())))
+        .size(px(31.))
+        .flex_shrink_0();
     div()
         .flex()
         .items_center()
         .gap(px(9.))
         .flex_shrink_0()
-        .child(
-            div()
-                .relative()
-                .size(px(31.))
-                .rounded(px(8.))
-                .bg(rgb(0xf6f6f6))
-                .overflow_hidden()
-                .child(logo),
-        )
+        .child(logo)
         .child(
             div()
                 .text_size(px(18.))

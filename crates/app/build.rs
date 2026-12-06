@@ -2,6 +2,7 @@ fn main() {
     #[cfg(windows)]
     {
         println!("cargo:rerun-if-changed=assets/glyph.ico");
+        println!("cargo:rerun-if-changed=assets/glyph-dark.ico");
         println!("cargo:rerun-if-changed=assets/glyph.rc");
         embed_resource::compile("assets/glyph.rc", embed_resource::NONE)
             .manifest_optional()

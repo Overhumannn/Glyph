@@ -52,19 +52,23 @@ use gpui::{
 };
 
 const LOGO: &str = "glyph-mark.png";
+const DARK_LOGO: &str = "glyph-mark-dark.png";
 
 struct Assets;
 
 impl AssetSource for Assets {
     fn load(&self, path: &str) -> gpui::Result<Option<Cow<'static, [u8]>>> {
-        Ok((path == LOGO).then(|| {
-            Cow::Borrowed(include_bytes!("../../../assets/branding/glyph-mark.png").as_slice())
-        }))
+        let bytes = match path {
+            LOGO => include_bytes!("../../../assets/branding/glyph-mark.png").as_slice(),
+            DARK_LOGO => include_bytes!("../../../assets/branding/glyph-mark-dark.png").as_slice(),
+            _ => return Ok(None),
+        };
+        Ok(Some(Cow::Borrowed(bytes)))
     }
 
     fn list(&self, path: &str) -> gpui::Result<Vec<SharedString>> {
         Ok(if path.is_empty() {
-            vec![LOGO.into()]
+            vec![LOGO.into(), DARK_LOGO.into()]
         } else {
             Vec::new()
         })

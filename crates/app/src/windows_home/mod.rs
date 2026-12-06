@@ -79,6 +79,7 @@ struct Home {
     dark: bool,
     fonts: Fonts,
     icon: HICON,
+    dark_icon: HICON,
     search: HWND,
     rename: HWND,
     edit_brush: HBRUSH,
@@ -92,6 +93,8 @@ impl Home {
     fn new(library: Library, dpi: i32, icon: HICON, dark: bool) -> Self {
         let (tx, rx) = mpsc::channel();
         let status = library.error();
+        let dark_icon =
+            unsafe { LoadIconW(GetModuleHandleW(null()), std::ptr::without_provenance(2)) };
         Self {
             first_frame: None,
             library,
@@ -115,6 +118,7 @@ impl Home {
             dark,
             fonts: Fonts::new(),
             icon,
+            dark_icon: if dark_icon.is_null() { icon } else { dark_icon },
             search: null_mut(),
             rename: null_mut(),
             edit_brush: null_mut(),

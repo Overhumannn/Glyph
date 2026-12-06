@@ -21,9 +21,11 @@ def main():
     wasm = (args.wasm or (target / "wasm32-wasip1/release/glyph_web.wasm")).read_bytes()
     if not wasm.startswith(b"\0asm"):
         parser.error("invalid WASM module")
-    logo = (root / "crates/app/assets/glyph.ico").read_bytes()
     html = (web / "index.html").read_text(encoding="utf-8")
-    html = html.replace("glyph-logo.png", "data:image/x-icon;base64," + base64.b64encode(logo).decode("ascii"))
+    for mark in ("glyph-mark.png", "glyph-mark-dark.png"):
+        asset = "assets/branding/" + mark
+        logo = base64.b64encode((root / asset).read_bytes()).decode("ascii")
+        html = html.replace("../" + asset, "data:image/png;base64," + logo)
     css = (web / "styles.css").read_text(encoding="utf-8")
     html = html.replace('<link rel="stylesheet" href="styles.css">', "<style>" + css + "</style>")
     engine = 'const GLYPH_ENGINE = "' + base64.b64encode(wasm).decode("ascii") + '";'

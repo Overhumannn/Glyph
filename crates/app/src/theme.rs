@@ -44,6 +44,7 @@ impl Appearance {
 
 #[derive(Clone, Copy)]
 pub(crate) struct Theme {
+    pub(crate) dark: bool,
     pub(crate) chrome: u32,
     pub(crate) rail: u32,
     pub(crate) canvas: u32,
@@ -64,6 +65,7 @@ pub(crate) struct Theme {
 }
 
 const LIGHT: Theme = Theme {
+    dark: false,
     chrome: 0xfdfcfe,
     rail: 0xf9f8fc,
     canvas: 0xefedf5,
@@ -84,6 +86,7 @@ const LIGHT: Theme = Theme {
 };
 
 const DARK: Theme = Theme {
+    dark: true,
     chrome: 0x15141a,
     rail: 0x19181f,
     canvas: 0x101016,
@@ -104,6 +107,7 @@ const DARK: Theme = Theme {
 };
 
 const SEPIA: Theme = Theme {
+    dark: false,
     chrome: 0xfdf7eb,
     rail: 0xf6ecdd,
     canvas: 0xeee4d3,
@@ -124,6 +128,7 @@ const SEPIA: Theme = Theme {
 };
 
 const CYBERPUNK: Theme = Theme {
+    dark: true,
     chrome: 0x120d21,
     rail: 0x171129,
     canvas: 0x0a0814,
