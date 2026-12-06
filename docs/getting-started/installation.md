@@ -1,5 +1,7 @@
 # Install Glyph
 
+Try the live browser editor in Chrome, Edge, or Firefox. It processes documents on your device and requires no account. [Try Glyph in your browser](https://overhumannn.github.io/Glyph/)
+
 Choose the download for your device. [Glyph v0.1.0 release](https://github.com/Overhumannn/Glyph/releases/tag/v0.1.0)
 
 ## Windows
@@ -21,12 +23,14 @@ For the AppImage, enable execution in the file's Properties and open it. [AppIma
 
 The Linux client needs Vulkan and an X11 or supported Wayland session. The AppImage targets systems compatible with Ubuntu 24.04's glibc.
 
-## Web
+## Offline browser
 
 1. Extract the [web ZIP](https://github.com/Overhumannn/Glyph/releases/download/v0.1.0/Glyph-0.1.0-web.zip).
 2. Open `Glyph.html` in Chrome, Edge, or Firefox.
 
-Glyph works offline. Your browser profile holds drafts. Use **Save file** to keep a `.glyph` copy you can reopen on another device.
+Use the downloaded HTML when you want to start Glyph offline. Your browser profile holds drafts. Use **Save file** to keep a `.glyph` copy you can reopen on another device.
+
+GitHub hosts the live page and logs visits for security. Document editing runs inside the browser. [GitHub Pages data collection](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection)
 
 ## macOS
 
