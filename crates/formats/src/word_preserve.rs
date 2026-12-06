@@ -12,7 +12,7 @@ use zip::{ZipArchive, ZipWriter, write::SimpleFileOptions};
 use super::{FormatError, word, word_export::escape};
 const MAIN: &str = "word/document.xml";
 const W: &str = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
-type Patch = (Range<usize>, String);
+pub(super) type Patch = (Range<usize>, String);
 type Element<'a> = Node<'a, 'a>;
 
 fn conflict(reason: &'static str) -> FormatError {
@@ -23,7 +23,7 @@ fn named(node: Element<'_>, name: &str) -> bool {
     node.is_element() && node.tag_name().name() == name
 }
 
-fn same(a: &Paragraph, b: &Paragraph) -> bool {
+pub(super) fn same(a: &Paragraph, b: &Paragraph) -> bool {
     a.kind() == b.kind()
         && a.format() == b.format()
         && a.picture() == b.picture()
@@ -32,7 +32,7 @@ fn same(a: &Paragraph, b: &Paragraph) -> bool {
         && a.runs().eq(b.runs())
 }
 
-fn apply(xml: &str, mut patches: Vec<Patch>) -> Result<String, FormatError> {
+pub(super) fn apply(xml: &str, mut patches: Vec<Patch>) -> Result<String, FormatError> {
     patches.sort_by_key(|(range, _)| (range.start, range.end));
     let mut result = String::with_capacity(xml.len());
     let mut end = 0;
@@ -293,7 +293,7 @@ fn edit_paragraph(
     Ok(())
 }
 
-fn editable_nodes<'a>(doc: &'a Xml<'a>) -> Result<Vec<Element<'a>>, FormatError> {
+pub(super) fn editable_nodes<'a>(doc: &'a Xml<'a>) -> Result<Vec<Element<'a>>, FormatError> {
     let body = doc
         .root_element()
         .children()

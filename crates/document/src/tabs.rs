@@ -1,12 +1,11 @@
 use std::collections::HashSet;
 use std::ops::{Deref, DerefMut};
 
-use regex::RegexBuilder;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
-use crate::{BlockId, Document, DocumentError, Editor, Selection};
+use crate::{BlockId, Document, DocumentError, Editor, LiteralQuery, Selection};
 
 /// The first paragraph of each tab anchors its range in a portable document.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -97,6 +96,46 @@ impl Document {
         &self.tabs
     }
 
+    pub fn active_tab_index(&self) -> usize {
+        self.tabs
+            .iter()
+            .position(|tab| Some(tab.id) == self.active_tab)
+            .unwrap_or(0)
+    }
+
+    pub fn set_active_tab_index(&mut self, index: usize) {
+        self.active_tab = self.tabs.get(index).map(|tab| tab.id);
+    }
+
+    /// Restore the tab identities after a format operation that retains the order
+    /// of body paragraphs. A newly appended table belongs to the last tab.
+    pub fn reanchor_tabs_from(&mut self, previous: &Self) -> Result<(), DocumentError> {
+        let positions: std::collections::HashMap<_, _> = previous
+            .blocks
+            .iter()
+            .enumerate()
+            .map(|(i, p)| (p.id(), i))
+            .collect();
+        let tabs = previous
+            .tabs
+            .iter()
+            .map(|tab| {
+                let start = self
+                    .blocks
+                    .get(positions[&tab.start])
+                    .ok_or(DocumentError::InvalidTabs)?
+                    .id();
+                Ok(DocumentTab {
+                    start,
+                    ..tab.clone()
+                })
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        self.tabs = tabs;
+        self.active_tab = previous.active_tab;
+        self.validate_tabs()
+    }
+
     /// Continuous formats carry tab names as headings and start each tab on a new page.
     pub fn for_export(&self) -> Result<std::borrow::Cow<'_, Document>, DocumentError> {
         if self.tabs.is_empty() {
@@ -182,6 +221,13 @@ pub struct TabbedEditor {
     active: usize,
     explicit: bool,
     structure_revision: u64,
+    layout_history: Option<LayoutHistory>,
+}
+
+struct LayoutHistory {
+    other: Box<TabbedEditor>,
+    revision: BookRevision,
+    redo: bool,
 }
 
 pub struct BookRevision {
@@ -211,6 +257,7 @@ impl TabbedEditor {
                 active: 0,
                 explicit: false,
                 structure_revision: 0,
+                layout_history: None,
             };
         }
         let mut active = doc
@@ -250,6 +297,7 @@ impl TabbedEditor {
             active,
             explicit: true,
             structure_revision: 0,
+            layout_history: None,
         }
     }
 
@@ -270,6 +318,65 @@ impl TabbedEditor {
     }
     pub fn editor_at(&self, index: usize) -> &Editor {
         &self.tabs[index].editor
+    }
+
+    /// A whole-document layout change is one undo step across tabs. Keep the preceding
+    /// editor and its local undo history available until the next layout command.
+    pub fn apply_layout(&mut self, document: Document) -> Result<(), DocumentError> {
+        let mut next = Self::new(Editor::new(document)?);
+        next.structure_revision = self.structure_revision + 1;
+        let selection = self.selection();
+        next.select(selection);
+        let revision = next.book_revision();
+        self.layout_history = None;
+        let other = Box::new(std::mem::replace(self, next));
+        self.layout_history = Some(LayoutHistory {
+            other,
+            revision,
+            redo: false,
+        });
+        Ok(())
+    }
+
+    fn layout_available(&self, redo: bool) -> bool {
+        self.layout_history
+            .as_ref()
+            .is_some_and(|h| h.redo == redo && self.is_at(&h.revision))
+    }
+
+    fn restore_layout(&mut self, redo: bool) {
+        let entry = self
+            .layout_history
+            .take()
+            .expect("available layout history");
+        let mut old = std::mem::replace(self, *entry.other);
+        old.layout_history = None;
+        self.layout_history = Some(LayoutHistory {
+            other: Box::new(old),
+            revision: self.book_revision(),
+            redo: !redo,
+        });
+    }
+
+    pub fn can_undo(&self) -> bool {
+        self.layout_available(false) || self.tabs[self.active].editor.can_undo()
+    }
+    pub fn can_redo(&self) -> bool {
+        self.layout_available(true) || self.tabs[self.active].editor.can_redo()
+    }
+    pub fn undo(&mut self) {
+        if self.layout_available(false) {
+            self.restore_layout(false);
+        } else {
+            self.tabs[self.active].editor.undo();
+        }
+    }
+    pub fn redo(&mut self) {
+        if self.layout_available(true) {
+            self.restore_layout(true);
+        } else {
+            self.tabs[self.active].editor.redo();
+        }
     }
 
     pub fn select(&mut self, selection: Selection) -> bool {
@@ -379,13 +486,7 @@ impl TabbedEditor {
     }
 
     pub fn search_tabs(&self, query: &str, scope: Option<usize>) -> Vec<TabMatch> {
-        if query.is_empty() {
-            return Vec::new();
-        }
-        let Ok(pattern) = RegexBuilder::new(&regex::escape(query))
-            .case_insensitive(true)
-            .build()
-        else {
+        let Some(pattern) = LiteralQuery::new(query) else {
             return Vec::new();
         };
         let mut hits = Vec::new();
@@ -394,12 +495,12 @@ impl TabbedEditor {
                 continue;
             }
             for (paragraph, block) in part.editor.document().blocks().iter().enumerate() {
-                hits.extend(pattern.find_iter(block.text()).map(|hit| TabMatch {
+                hits.extend(pattern.find(block.text()).map(|hit| TabMatch {
                     tab,
                     paragraph,
                     selection: Selection {
-                        anchor: block.position(hit.start()),
-                        head: block.position(hit.end()),
+                        anchor: block.position(hit.start),
+                        head: block.position(hit.end),
                     },
                 }));
             }

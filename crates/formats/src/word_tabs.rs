@@ -65,7 +65,7 @@ pub(super) fn layout(doc: &Document) -> Vec<(usize, u8, &str)> {
         .collect()
 }
 
-fn append(text: &str, tag: &str) -> Result<String, FormatError> {
+pub(super) fn append(text: &str, tag: &str) -> Result<String, FormatError> {
     let xml =
         Xml::parse(text).map_err(|_| FormatError::WordConflict("invalid package metadata"))?;
     let root = xml.root_element().range();

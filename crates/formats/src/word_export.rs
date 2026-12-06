@@ -26,7 +26,13 @@ pub fn write_docx(writer: impl Write + Seek, document: &Document) -> Result<(), 
     if let Some(source) = document.word_source() {
         return super::word_preserve::write(writer, document, source);
     }
-    let document = document.for_export()?;
+    write_flat(writer, document.for_export()?.as_ref())
+}
+
+pub(super) fn write_flat(
+    writer: impl Write + Seek,
+    document: &Document,
+) -> Result<(), FormatError> {
     let mut archive = ZipWriter::new(writer);
     let mut parts = Parts::new();
     let mut body = format!(

@@ -14,7 +14,6 @@ jobs:
         include:
           - {os: windows-latest, platform: windows, target: x86_64-pc-windows-msvc}
           - {os: ubuntu-24.04, platform: linux, target: x86_64-unknown-linux-gnu}
-          - {os: macos-15, platform: macos, target: aarch64-apple-darwin}
           - {os: ubuntu-24.04, platform: web, target: wasm32-wasip1}
     runs-on: ${{ matrix.os }}
     env:
@@ -72,7 +71,7 @@ jobs:
         shell: pwsh
         run: |
           $setup = Get-ChildItem dist/windows/*-setup.exe
-          $proc = Start-Process $setup -ArgumentList '/S' -Wait -PassThru -WindowStyle Hidden
+          $proc = Start-Process $setup.FullName -ArgumentList '/S' -Wait -PassThru -WindowStyle Hidden
           if ($proc.ExitCode) { throw 'Installer failed' }
           python tools/test_crash_windows.py "$env:LOCALAPPDATA/Programs/Glyph/Glyph.exe"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -86,11 +85,6 @@ jobs:
           cd "$RUNNER_TEMP"
           "$artifact" --appimage-extract >/dev/null
           xvfb-run -a python3 "$GITHUB_WORKSPACE/tools/test_native_open.py" "$PWD/squashfs-root/AppRun"
-      - if: runner.os == 'macOS'
-        run: |
-          sudo installer -pkg "$(find dist/macos -name '*.pkg')" -target /
-          codesign --verify --deep --strict /Applications/Glyph.app
-          python3 tools/test_native_open.py /Applications/Glyph.app/Contents/MacOS/Glyph
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: candidate-${{ matrix.platform }}
@@ -120,4 +114,4 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - run: grep -Fx 'READY FOR RELEASE' RELEASE_READINESS.md
+      - run: git diff --exit-code

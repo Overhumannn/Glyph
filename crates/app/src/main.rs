@@ -9,6 +9,7 @@ mod entry_files;
 mod files;
 mod input;
 mod launch;
+mod layout_ui;
 mod library;
 mod library_actions;
 #[cfg(windows)]
@@ -78,6 +79,7 @@ enum Screen {
 }
 
 struct Workspace {
+    layout_panel: layout_ui::LayoutPanel,
     recovery: recovery::Recovery,
     editor: TabbedEditor,
     path: Option<PathBuf>,
@@ -134,6 +136,7 @@ impl Workspace {
             .detach();
         Self {
             recovery: recovery::Recovery::default(),
+            layout_panel: layout_ui::LayoutPanel::default(),
             editor,
             path: None,
             source_path: None,

@@ -44,6 +44,7 @@ pub(crate) enum Menu {
     Comment,
     AltText,
     Spelling,
+    WordLayout,
 }
 
 impl Menu {
@@ -58,6 +59,7 @@ impl Menu {
                 | Self::Comment
                 | Self::AltText
                 | Self::Spelling
+                | Self::WordLayout
                 | Self::Help
         )
     }
@@ -91,6 +93,7 @@ impl Menu {
             Self::Comment => "Comments",
             Self::AltText => "Image description",
             Self::Spelling => "Check spelling",
+            Self::WordLayout => "Tables & page text",
         }
     }
 }
@@ -191,6 +194,7 @@ const INSERT: &[Entry] = &[
     Entry("Link…", Action::Show(Menu::Link)),
     Entry("Comment…", Action::Show(Menu::Comment)),
     Entry("Image…", Action::InsertImage),
+    Entry("Tables, header & footer…", Action::Show(Menu::WordLayout)),
     Entry("Page break before paragraph", Action::PageBreak),
 ];
 const FORMAT: &[Entry] = &[
@@ -313,7 +317,7 @@ pub(crate) struct Controls {
     current_tab_only: bool,
     find_cache: RefCell<Option<FindCache>>,
     popup: Option<(Menu, Point<Pixels>)>,
-    field: Entity<Search>,
+    pub(crate) field: Entity<Search>,
     replacement: Entity<Search>,
     paint: Option<(Style, Kind, ParagraphFormat)>,
     pub(crate) spelling: Vec<crate::spell::Correction>,
@@ -1065,6 +1069,7 @@ impl Workspace {
                 ),
         );
         match menu {
+            Menu::WordLayout => panel = panel.child(self.layout_controls(theme, window, cx)),
             Menu::Search => {
                 let matches: Vec<_> = matching_commands(self.controls.field.read(cx).text())
                     .take(11)
@@ -1422,6 +1427,9 @@ impl Workspace {
             .replacement
             .update(cx, |field, cx| field.set_text("", cx));
         self.controls.popup = Some((menu, anchor));
+        if menu == Menu::WordLayout {
+            self.load_layout_panel(window, cx);
+        }
         if matches!(
             menu,
             Menu::Search
@@ -1704,6 +1712,10 @@ impl Workspace {
     }
 
     pub(crate) fn submit_field(&mut self, menu: Menu, window: &mut Window, cx: &mut Context<Self>) {
+        if menu == Menu::WordLayout {
+            self.submit_layout(window, cx);
+            return;
+        }
         let value = self.controls.field.read(cx).text().trim().to_owned();
         match menu {
             Menu::Snippets => {

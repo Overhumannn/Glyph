@@ -8,6 +8,7 @@ mod pdf_export;
 mod pdf_text;
 mod word;
 mod word_export;
+mod word_layout;
 mod word_preserve;
 mod word_tabs;
 
@@ -34,6 +35,7 @@ pub use word::{
     web_link,
 };
 pub use word_export::{export_docx, write_docx};
+pub use word_layout::{LayoutChange, WordLayout, change_word_layout, inspect_word_layout};
 
 const IMAGE_LIMIT: u64 = 8 * 1024 * 1024;
 const TEXT_LIMIT: u64 = 24 * 1024 * 1024;

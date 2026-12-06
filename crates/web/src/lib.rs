@@ -1,7 +1,7 @@
 //! In-memory file conversion for the standalone browser editor.
 use std::{cell::RefCell, error::Error, io::Cursor};
 
-use glyph_document::Document;
+use glyph_document::{Document, Editor, LiteralQuery, TabbedEditor};
 
 thread_local! {
     static TAB_GUIDES: RefCell<Vec<glyph_document::ImportTabGuide>> = const { RefCell::new(Vec::new()) };
@@ -76,6 +76,27 @@ fn convert_file(operation: u32, input: &[u8]) -> Result<Vec<u8>, Box<dyn Error>>
             return Ok(Vec::new());
         }
         9 => serde_json::from_slice(input)?,
+        11 => {
+            let doc = serde_json::from_slice(input)?;
+            return Ok(serde_json::to_vec(&glyph_formats::inspect_word_layout(
+                &doc,
+            )?)?);
+        }
+        12 => {
+            let (doc, change) = serde_json::from_slice(input)?;
+            return Ok(serde_json::to_vec(&glyph_formats::change_word_layout(
+                &doc, change,
+            )?)?);
+        }
+        13 => return search_document(input),
+        14 => {
+            let (doc, query, replacement): (Document, String, String) =
+                serde_json::from_slice(input)?;
+            let mut book = TabbedEditor::new(Editor::new(doc)?);
+            let hits = book.search_tabs(&query, None);
+            book.replace_matches(&hits, &replacement);
+            return Ok(serde_json::to_vec(&book.snapshot())?);
+        }
         _ => return Err("Unknown document format".into()),
     };
     if matches!(operation, 2..=5 | 10) || doc.tabs().is_empty() {
@@ -85,4 +106,26 @@ fn convert_file(operation: u32, input: &[u8]) -> Result<Vec<u8>, Box<dyn Error>>
         return Ok(serde_json::to_vec(&(doc, warnings))?);
     }
     Ok(serde_json::to_vec(&doc)?)
+}
+
+fn search_document(input: &[u8]) -> Result<Vec<u8>, Box<dyn Error>> {
+    type SearchText = Vec<(usize, Vec<String>)>;
+    let (query, tabs): (String, SearchText) = serde_json::from_slice(input)?;
+    let mut hits = Vec::new();
+    if let Some(pattern) = LiteralQuery::new(&query) {
+        for (tab, paragraphs) in tabs {
+            for (block, text) in paragraphs.into_iter().enumerate() {
+                let mut end = 0;
+                let mut offset = 0;
+                for range in pattern.find(&text) {
+                    let from = offset + text[end..range.start].encode_utf16().count();
+                    let to = from + text[range.clone()].encode_utf16().count();
+                    end = range.end;
+                    offset = to;
+                    hits.push([tab, block, from, to]);
+                }
+            }
+        }
+    }
+    Ok(serde_json::to_vec(&hits)?)
 }

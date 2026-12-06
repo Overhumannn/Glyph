@@ -65,6 +65,7 @@ let currentHit = null;
 let outlineFrame = 0;
 
 function openTabs(model) {
+  layoutHistory = null;
   docTabs = new DocumentTabs(model);
   $("tab-filter").value = "";
   closeFind(false);
@@ -244,6 +245,7 @@ function pushHistory(stack, state) {
 }
 function rememberEdit(kind="command") {
   if (!docTabs) return;
+  if (layoutHistory?.redo) layoutHistory = null;
   const tab = docTabs.current;
   const now = performance.now();
   const grouped = kind === "insertText" || kind.startsWith("deleteContent") || kind === "insertCompositionText";
@@ -260,6 +262,7 @@ function historyChanged() {
   if (caret) { group.end = caret.end; group.offset = caret.to; }
 }
 function undoTab(redo) {
+  if (layoutUndo(redo)) return;
   const tab = docTabs.current, source = redo ? tab.redo : tab.undo, target = redo ? tab.undo : tab.redo;
   if (!source.length) return;
   pushHistory(target,historyPoint());
@@ -287,24 +290,24 @@ function paragraphText(node) {
   return inlineNodes(node).map(part => part.nodeName === "BR" ? "\n" : part.data).join("");
 }
 function documentMatches() {
+  const book = docTabs;
   const query = $("find-query").value;
-  const only = $("find-scope").value === "current" ? docTabs.index : -1;
-  const cache = docTabs.searchCache;
-  if (cache && cache.query === query && cache.only === only) return cache.hits;
-  const hits = [];
-  if (query) {
-    const escape = Array.from(query,ch => "\\^$.*+?()[]{}|".includes(ch) ? "\\"+ch : ch).join("");
-    const pattern = new RegExp(escape,"giu");
-    for (const [index,tab] of docTabs.items.entries()) {
-      if (only >= 0 && index !== only) continue;
-      const paragraphs = tab.node ? Array.from(tab.node.childNodes,paragraphText) : tab.model.blocks.map(b => b.text);
-      for (const [block,text] of paragraphs.entries()) {
-        for (const match of text.matchAll(pattern)) hits.push({tab:index,block,from:match.index,to:match.index+match[0].length,snippet:text.slice(Math.max(0,match.index-16),match.index+52)});
-      }
-    }
+  if (!book) return Promise.resolve([]);
+  const only = $("find-scope").value === "current" ? book.index : -1;
+  const cache = book.searchCache;
+  if (cache && cache.query === query && cache.only === only) return cache.result;
+  const tabs = [];
+  for (const [index,tab] of (query ? book.items : []).entries()) {
+    if (only >= 0 && index !== only) continue;
+    const paragraphs = tab.node ? Array.from(tab.node.childNodes,paragraphText) : tab.model.blocks.map(b => b.text);
+    tabs.push([index,paragraphs]);
   }
-  docTabs.searchCache = {query,only,hits};
-  return hits;
+  const result = (query ? documentCore(13,[query,tabs]) : Promise.resolve([])).then(hits => {
+    const paragraphs = new Map(tabs);
+    return hits.map(([tab,block,from,to]) => ({tab,block,from,to,snippet:paragraphs.get(tab)[block].slice(Math.max(0,from-16),from+52)}));
+  });
+  book.searchCache = {query,only,result};
+  return result;
 }
 function rangeFor(hit) {
   const paragraph = sheet.childNodes[hit.block];
@@ -334,8 +337,11 @@ function showHit(hit) {
   $("find-query").focus({preventScroll:true});
   renderFind();
 }
-function renderFind() {
-  const hits = documentMatches();
+function renderFind() { return safely(updateFind); }
+async function updateFind() {
+  const pending = documentMatches();
+  const hits = await pending;
+  if ($("find-bar").hidden || docTabs?.searchCache?.result !== pending) return;
   const selected = hits.indexOf(currentHit);
   $("find-count").textContent = !$("find-query").value ? "" : !hits.length ? "Совпадений нет" :
     selected >= 0 ? (selected+1)+" из "+hits.length+" · "+docTabs.items[currentHit.tab].name : "Совпадений: "+hits.length;
@@ -345,8 +351,11 @@ function renderFind() {
     result.className = "find-hit"; return result;
   }));
 }
-function stepHit(direction) {
-  const hits = documentMatches();
+function stepHit(direction) { return safely(() => goToMatch(direction)); }
+async function goToMatch(direction) {
+  const pending = documentMatches();
+  const hits = await pending;
+  if ($("find-bar").hidden || docTabs?.searchCache?.result !== pending) return;
   if (!hits.length) return;
   const i = hits.indexOf(currentHit);
   showHit(hits[i < 0 ? (direction > 0 ? 0 : hits.length-1) : (i+direction+hits.length)%hits.length]);
@@ -364,17 +373,19 @@ function closeFind(focus=true) {
   globalThis.CSS?.highlights?.delete("glyph-match");
   if (focus) restore();
 }
-function replaceDocumentMatches() {
-  const hits = documentMatches().slice();
-  if (!hits.length) return;
-  const original = docTabs.index, replacement = $("replacement").value;
-  for (const index of new Set(hits.map(hit => hit.tab))) {
-    if (index !== docTabs.index) switchTab(index,false);
+async function replaceDocumentMatches() {
+  const book = docTabs, pending = documentMatches(), owner = active, version = owner?.version;
+  const hits = await pending;
+  if (docTabs !== book || owner !== active || version !== owner?.version || !hits.length) return;
+  const query = $("find-query").value, original = book.index, replacement = $("replacement").value;
+  const indices = [...new Set(hits.map(hit => hit.tab))];
+  const results = await Promise.all(indices.map(index => documentCore(14,[book.model(book.items[index]),query,replacement])));
+  if (docTabs !== book || owner !== active || version !== owner.version || book.searchCache?.result !== pending) return;
+  for (const [i,index] of indices.entries()) {
+    switchTab(index,false);
     rememberEdit();
-    for (const hit of hits.filter(h => h.tab === index).reverse()) {
-      const range = rangeFor(hit);
-      if (range) { selectRange(range); document.execCommand("insertText",false,replacement); }
-    }
+    DocModel.render(results[i],sheet);
+    bookmark = null;
     changed();
   }
   switchTab(original,false); currentHit = null; renderFind();

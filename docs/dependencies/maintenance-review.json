@@ -1,0 +1,92 @@
+[
+  {
+    "crate": "async-std",
+    "version": "1.13.2",
+    "advisory": "RUSTSEC-2025-0052",
+    "assessment": "Pinned async archive path; the app opens local documents and does not run a network service."
+  },
+  {
+    "crate": "instant",
+    "version": "0.1.13",
+    "advisory": "RUSTSEC-2024-0384",
+    "assessment": "Fallback platform clock through fastrand; not a parser or file I/O component."
+  },
+  {
+    "crate": "paste",
+    "version": "1.0.15",
+    "advisory": "RUSTSEC-2024-0436",
+    "assessment": "Macro code generation through metal/rav1e; no document input is parsed by the macro."
+  },
+  {
+    "crate": "pin-utils",
+    "version": "0.1.1",
+    "advisory": "RUSTSEC-2026-0441",
+    "assessment": "Build of the same local async archive path; current compatibility verified on desktop."
+  },
+  {
+    "crate": "proc-macro-error2",
+    "version": "2.0.1",
+    "advisory": "RUSTSEC-2026-0173",
+    "assessment": "Generator diagnostics in stacksafe-macro; temporary build-time exposure."
+  },
+  {
+    "crate": "rustls-pemfile",
+    "version": "2.2.0",
+    "advisory": "RUSTSEC-2025-0134",
+    "assessment": "GPUI requires the client stack; Glyph opens local documents without fetching remote resources."
+  },
+  {
+    "crate": "rustybuzz",
+    "version": "0.14.1",
+    "advisory": "RUSTSEC-2026-0206",
+    "assessment": "Font shaping via cosmic-text/Krilla; update as a unit and rerun render/format tests."
+  },
+  {
+    "crate": "rustybuzz",
+    "version": "0.20.1",
+    "advisory": "RUSTSEC-2026-0206",
+    "assessment": "Font shaping via cosmic-text/Krilla; update as a unit and rerun render/format tests."
+  },
+  {
+    "crate": "smallstr",
+    "version": "0.3.1",
+    "advisory": "RUSTSEC-2026-0215",
+    "assessment": "Only part of the Yrs collaboration experiment used in validation."
+  },
+  {
+    "crate": "ttf-parser",
+    "version": "0.20.0",
+    "advisory": "RUSTSEC-2026-0192",
+    "assessment": "Font loading for layout and export; requires tested renderer updates rather than an isolated swap."
+  },
+  {
+    "crate": "ttf-parser",
+    "version": "0.21.1",
+    "advisory": "RUSTSEC-2026-0192",
+    "assessment": "Font loading for layout and export; requires tested renderer updates rather than an isolated swap."
+  },
+  {
+    "crate": "ttf-parser",
+    "version": "0.25.1",
+    "advisory": "RUSTSEC-2026-0192",
+    "assessment": "Font loading for layout and export; requires tested renderer updates rather than an isolated swap."
+  },
+  {
+    "crate": "zbus_names",
+    "version": "4.3.5",
+    "advisory": "RUSTSEC-2026-0371",
+    "assessment": "Desktop D-Bus name representation; retain portal compatibility through the initial Linux release."
+  },
+  {
+    "crate": "zvariant",
+    "version": "5.15.1",
+    "advisory": "RUSTSEC-2026-0370",
+    "assessment": "Desktop portal data; migration requires a matched zbus update."
+  },
+  {
+    "crate": "zvariant_derive",
+    "version": "5.15.1",
+    "advisory": "RUSTSEC-2026-0372",
+    "assessment": "Code generation for that matched D-Bus dependency set."
+  }
+]

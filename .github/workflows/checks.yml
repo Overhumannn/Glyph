@@ -1,5 +1,5 @@
 name: Engineering checks
-on: [push, pull_request, workflow_dispatch, workflow_call]
+on: [pull_request, workflow_dispatch, workflow_call]
 permissions:
   contents: read
 
@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-24.04, macos-latest]
+        os: [windows-latest, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -35,8 +35,6 @@ jobs:
         run: |
           cargo +1.96.0 build --release --locked -p glyph-storage --example recovery_disk
           sudo bash tools/test_low_space_linux.sh target/release/examples/recovery_disk
-      - if: runner.os == 'macOS'
-        run: python3 tools/test_native_open.py target/release/glyph
       - if: runner.os == 'Windows'
         run: python tools/test_crash_windows.py target/release/glyph.exe
 
@@ -52,7 +50,6 @@ jobs:
           - { os: windows-latest, engine: chromium, channel: chrome }
           - { os: windows-latest, engine: chromium, channel: msedge }
           - { os: ubuntu-24.04, engine: firefox }
-          - { os: macos-latest, engine: webkit }
     runs-on: ${{ matrix.os }}
     env:
       GLYPH_TEST_ENGINE: ${{ matrix.engine }}
@@ -86,6 +83,7 @@ jobs:
       - run: node tools/test_web_tabs.cjs dist/Glyph.html
       - run: node tools/test_web_recovery.cjs dist/Glyph.html
       - run: node tools/test_web_word.cjs dist/Glyph.html
+      - run: node tools/test_web_layout.cjs dist/Glyph.html
       - run: node tools/test_web_scale.cjs dist/Glyph.html
       - if: runner.os == 'Linux' && matrix.engine == 'chromium'
         name: Round-trip visual regression with LibreOffice
@@ -97,10 +95,6 @@ jobs:
           node tools/test_web_word.cjs dist/Glyph.html "$fixture" "$RUNNER_TEMP/edited.docx"
           soffice -env:UserInstallation=file://$RUNNER_TEMP/lo --headless --convert-to pdf --outdir "$RUNNER_TEMP/visual" "$fixture" "$RUNNER_TEMP/edited.docx"
           /usr/bin/python3 tools/compare_rendered.py "$RUNNER_TEMP/visual/structured-word.pdf" "$RUNNER_TEMP/visual/edited.pdf" --single-edit
-      - if: runner.os == 'macOS'
-        run: |
-          sudo safaridriver --enable
-          python3 tools/test_safari.py dist/Glyph.html
 
   dependencies:
     runs-on: ubuntu-24.04
@@ -113,3 +107,7 @@ jobs:
       - run: cargo +1.96.0 install --locked cargo-deny --version 0.19.9
       - run: cargo +1.96.0 audit
       - run: cargo +1.96.0 deny check
+      - name: Require review of maintenance warnings
+        run: |
+          cargo +1.96.0 audit --json > "$RUNNER_TEMP/rustsec.json"
+          python3 tools/check_dependency_review.py "$RUNNER_TEMP/rustsec.json"

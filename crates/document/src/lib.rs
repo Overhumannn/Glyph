@@ -1,7 +1,9 @@
 //! Structured document data and transactions, independent of the desktop UI.
 
 mod editor;
+mod query;
 mod tabs;
+pub use query::LiteralQuery;
 
 use std::{collections::HashSet, ops::Range, sync::Arc};
 

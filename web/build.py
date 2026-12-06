@@ -28,7 +28,7 @@ def main():
     html = html.replace('<link rel="stylesheet" href="styles.css">', "<style>" + css + "</style>")
     engine = 'const GLYPH_ENGINE = "' + base64.b64encode(wasm).decode("ascii") + '";'
     html = html.replace('<script src="engine.js"></script>', "<script>" + engine + "</script>")
-    for script in ("codec.js", "model.js", "library.js", "tabs.js", "recovery.js", "app.js"):
+    for script in ("codec.js", "model.js", "library.js", "tabs.js", "recovery.js", "word_layout.js", "app.js"):
         code = (web / script).read_text(encoding="utf-8")
         html = html.replace(f'<script src="{script}"></script>', "<script>" + code + "</script>")
     args.output.parent.mkdir(parents=True, exist_ok=True)
