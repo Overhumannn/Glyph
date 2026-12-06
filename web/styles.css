@@ -24,8 +24,10 @@ header { display:flex; align-items:center; gap:14px; padding:10px 24px; min-heig
 .section-head, #doc-title, .pdf-bar { display:flex; align-items:center; gap:10px }
 #title { width:min(34vw,320px); border-color:transparent; text-overflow:ellipsis; font-weight:600 } #title:hover { border-color:var(--edge) }
 #favorite { font-size:20px; line-height:1 } #library { min-height:0; display:flex; flex:1 }
-.sidebar { flex:0 0 183px; padding:25px 14px; border-right:1px solid var(--edge); background:var(--panel); display:flex; flex-direction:column; gap:5px }
-.sidebar button { text-align:left; font-weight:600; padding:9px 13px } .sidebar span { display:inline-block; width:25px; font-size:18px; vertical-align:middle }
+.sidebar { flex:0 0 183px; padding:17px 10px; border-right:1px solid var(--edge); background:var(--bg); display:flex; flex-direction:column; gap:7px }
+.sidebar button { display:flex; align-items:center; gap:13px; min-height:36px; padding:0 10px; color:var(--muted); text-align:left }
+.sidebar button[aria-pressed=true] { color:var(--accent); font-weight:600 }
+.sidebar svg { flex:none; width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.25; stroke-linecap:round; stroke-linejoin:round }
 .library-main { overflow:auto; padding:clamp(20px,4.3vw,64px); flex:1 }
 h1,h2,p { margin:0 } h1 { font-size:clamp(25px,3.5vw,42px); line-height:1.16; font-weight:650; letter-spacing:-1.2px } h2 { font-size:18px; font-weight:600; letter-spacing:-.35px }
 .section-head { justify-content:space-between; flex-wrap:wrap } #search { max-width:100%; width:209px; padding:9px 12px }
@@ -94,7 +96,7 @@ input[type=color] { width:20px; height:20px; border:0; padding:0; background:non
 @media print { .document-sheet[data-paper] > * { top:auto } .document-sheet[data-paper] { background:white; min-height:0!important; padding:0!important } #sheet-wrap { width:auto!important } }
 #pdf-pages { width:100%; border:0; flex:1 } .pdf-bar { padding:7px 16px }
 dialog { background:var(--panel); color:var(--ink); border:1px solid var(--edge); border-radius:12px; padding:17px; width:min(390px,94vw); box-shadow:0 12px 38px #0003 } dialog::backdrop { background:#18152066 } #dialog-body { display:grid; gap:8px; margin-top:12px } #dialog-body p { white-space:pre-wrap }
-@media(max-width:740px) { .sidebar { flex-basis:55px; padding:16px 6px } .sidebar button { font-size:0; padding:9px; text-align:center }.sidebar span { width:auto } header { padding:8px 13px; gap:6px } #download { font-size:12px } .library-main { padding:21px 15px } }
+@media(max-width:740px) { .sidebar { flex-basis:55px; padding:16px 6px } .sidebar button { justify-content:center; gap:0; padding:0; font-size:0 } header { padding:8px 13px; gap:6px } #download { font-size:12px } .library-main { padding:21px 15px } }
 @media(max-width:480px) { .quick { grid-template-columns:1fr; gap:8px } #theme { width:45px } .quick-card { padding:12px } #toolbar { max-height:108px; overflow:auto } }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none!important } }
 @media print { :root,body { background:white!important; color:black!important; height:auto; display:block } header,footer,#menus,#toolbar,#ruler,#library,dialog { display:none!important } #workspace,#desk,#sheet-wrap { display:block; width:auto; height:auto; overflow:visible; padding:0; margin:0 } .document-sheet { color:black; background:white; border:0; box-shadow:none; padding:0; min-height:0 } @page { size:A4; margin:18mm } }
