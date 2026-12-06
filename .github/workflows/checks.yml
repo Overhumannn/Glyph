@@ -83,6 +83,7 @@ jobs:
       - run: node tools/test_web_tabs.cjs dist/Glyph.html
       - run: node tools/test_web_recovery.cjs dist/Glyph.html
       - run: node tools/test_web_word.cjs dist/Glyph.html
+      - run: node tools/test_web_pdf.cjs dist/Glyph.html
       - run: node tools/test_web_layout.cjs dist/Glyph.html
       - run: node tools/test_web_scale.cjs dist/Glyph.html
       - if: runner.os == 'Linux' && matrix.engine == 'chromium'

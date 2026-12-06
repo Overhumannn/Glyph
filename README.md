@@ -1,101 +1,84 @@
-# Glyph
+<p align="center">
+  <img src="crates/app/assets/glyph-mark.png" width="96" height="96" alt="Glyph logo">
+</p>
+<h1 align="center">Glyph</h1>
+<p align="center"><strong>Documents at native speed.</strong></p>
+<p align="center">A local-first document editor built with Rust.<br>Open Word and PDF files, write across nested tabs, and keep your work on your device.</p>
+<p align="center">
+  <a href="https://github.com/Overhumannn/Glyph/releases/tag/v0.1.0"><strong>Download v0.1.0</strong></a>
+  · <a href="#install">Install</a>
+  · <a href="#установка">По-русски</a>
+  · <a href="#file-support">File support</a>
+  · <a href="LICENSE">Apache 2.0</a>
+</p>
 
-**Documents at native speed.**
+<p align="center">
+  <img src="docs/media/glyph-demo.gif" alt="Glyph opens a document, switches tabs, finds text, and shows the editable table grid" width="940">
+</p>
 
-**Glyph 0.1.0 — локальный кандидат.** Публичный стабильный выпуск ожидает приёмки. Glyph открывает текстовые документы, Word и PDF на устройстве. При поддерживаемых правках Word редактор сохраняет исходный OOXML. Настольное приложение восстанавливает черновик после сбоя. [Статус выпуска](RELEASE_READINESS.md) · [Совместимость](FORMAT_COMPATIBILITY.md)
+## Install
 
-![Полевая запись в редакторе Glyph](docs/media/editor.png)
+Download the package for your platform from [GitHub Releases](https://github.com/Overhumannn/Glyph/releases/tag/v0.1.0).
 
-[Рабочая область](docs/media/library.png) · [Демонстрация вкладок и поиска](docs/media/glyph-demo.gif) · [Сравнение с Google Docs, Word и LibreOffice](docs/COMPARISON.md)
+| Platform | Install and open |
+| --- | --- |
+| **Windows x64** | Run `Glyph-0.1.0-windows-x64-setup.exe`. Open **Glyph** from the desktop or Start menu. The portable ZIP works after extraction. Start **GlyphHome.exe** in the extracted folder. |
+| **Ubuntu 24.04 x86-64** | Download the `.deb`, run `sudo apt install ./Glyph-0.1.0-linux-amd64.deb`, then open **Glyph** from the applications menu. |
+| **Linux AppImage** | Make the AppImage executable and open it. In a terminal, run `chmod +x Glyph-0.1.0-linux-x86_64.AppImage` and `./Glyph-0.1.0-linux-x86_64.AppImage`. |
+| **Web** | Extract `Glyph-0.1.0-web.zip`. Open **Glyph.html** in Chrome, Edge, or Firefox. It runs locally and works offline. |
 
-Glyph — нативный Rust-редактор локальных документов. При запуске открывается рабочая область с последними файлами, поиском по названию, избранным и переключением между сеткой и списком. Для знакомства можно открыть редактируемый документ **Open sample document**.
+The release includes SHA-256 checksums and a software bill of materials (SBOM). Windows builds are unsigned. The Linux AppImage targets distributions with glibc compatibility with Ubuntu 24.04 and a working Vulkan driver.
 
-## Запуск
+## Установка
 
-В готовом пакете Windows ярлык **Glyph** открывает лёгкую библиотеку. В переносной папке её открывает **GlyphHome.exe**. Для редактирования рядом с ним нужен **Glyph.exe**. Оба компонента и лицензии устанавливаются вместе. Команда из папки исходников создаёт ярлык на рабочем столе для готового пакета.
+- **Windows.** Скачайте установщик и запустите его. Откройте Glyph с рабочего стола. В переносимом ZIP сначала распакуйте все файлы, затем откройте `GlyphHome.exe`.
+- **Ubuntu 24.04.** Скачайте `.deb` и выполните `sudo apt install ./Glyph-0.1.0-linux-amd64.deb`. Glyph появится в меню приложений.
+- **В браузере.** Распакуйте веб-архив и дважды нажмите `Glyph.html`. Документы открываются локально в Chrome, Edge и Firefox. [Файлы выпуска](https://github.com/Overhumannn/Glyph/releases/tag/v0.1.0)
 
-~~~powershell
-.\tools\install_windows.ps1 -PackageDirectory ..\Glyph-Windows-x64
+## Work with a document
+
+- **Organize.** Add and fold nested tabs, jump to headings, or find and replace text across the document. The library offers previews, favorites, and file actions through a right-click menu.
+- **Edit.** Format text, add images and links, and use **Insert → Tables, header & footer** to add a simple table, edit a cell, or change a plain header or footer. In the web client, use **Вставка → Таблицы и колонтитулы**.
+- **Keep a working copy.** Save as `.glyph` to keep tabs, formatting, and the original Word package together. Desktop Glyph restores an interrupted draft from its recovery journal. Web Glyph stores drafts in the browser and can download a portable copy.
+- **Choose an appearance.** Use system, light, dark, sepia, or cyberpunk mode.
+
+<p align="center">
+  <img src="docs/media/library.png" alt="Glyph library with document previews in the dark theme" width="450">
+  <img src="docs/media/editor.png" alt="Glyph editor with a document and its tabs" width="450">
+</p>
+
+[Table and page-text panel](docs/media/table.png)
+
+## File support
+
+| Format | What works in v0.1.0 |
+| --- | --- |
+| **Glyph** | Open, edit, and save documents with nested tabs, images, and formatting in either client. |
+| **DOCX** | Open for editing and export compatible changes into the original Word structure. An unchanged export returns the original bytes. A change that would lose source layout blocks DOCX export. |
+| **PDF** | View original pages. PDFs with a text layer can also open as an editable text copy. |
+| **DOC and UTF-8 TXT** | Read supported legacy Word text and edit UTF-8 text. TXT export produces plain text. |
+
+**Early release.** The table editor supports simple cells and rectangular tables. Headers and footers support single-line text in the default section. The main editing surface displays Word table content in reading order. Use Word export to see the full original layout. PDF editing works on a text copy. macOS, Safari, collaboration, and version history are planned for later releases. [Compatibility matrix](FORMAT_COMPATIBILITY.md) · [Known limitations](KNOWN_LIMITATIONS.md)
+
+## Measured performance
+
+| Windows benchmark | Result |
+| --- | ---: |
+| Input to rendered frame, p95 | 8.24 ms |
+| Warm library launch, p95 | 56.76 ms |
+| Open and display a 100-page DOCX, median | 677 ms |
+| First PDF page, 36-page document, median | 645 ms |
+
+These measurements come from one Windows system with a Xeon E5-2667 v4 and an RTX 3060 Ti. The report includes the before/after dataset, recovery timings, and stress runs. [Benchmark methods and raw results](PERFORMANCE_REPORT.md)
+
+## Build from source
+
+Glyph uses Rust 1.96, a shared document engine, GPUI on desktop, and WebAssembly in the standalone browser build. The browser uses its DOM for selection and input. Windows needs MSVC C++ Build Tools and the Windows SDK with `fxc.exe`. Ubuntu needs the Fontconfig, FreeType, X11/XCB, xkbcommon, Wayland, and Vulkan build dependencies listed in CI. [Architecture](RUST_ARCHITECTURE.md) · [Linux build environment](.github/workflows/checks.yml)
+
+~~~sh
+cargo run --locked --release -p glyph
+rustup target add wasm32-wasip1
+python web/build.py dist/Glyph.html
 ~~~
 
-Правый клик по карточке или строке открывает действия для выбранного документа. То же меню доступно через кнопку **⋯**. В Windows **Share file…** открывает системный выбор получателя с вложенным файлом. **Remove from recent documents** убирает запись из истории, а **Move file to Trash…** после подтверждения перемещает файл в корзину Windows. В браузере меню позволяет отправить или скачать копию. Удалённую запись можно восстановить в разделе **Корзина**.
-
-В Windows используйте готовую сборку `Glyph.exe` или соберите приложение из этой папки. Нужен Rust 1.96, MSVC Build Tools с компонентами C++ и Windows SDK с `fxc.exe`. GPUI находит компилятор шейдеров в SDK 10.0.26100.0, по переменной `GPUI_FXC_PATH` или в `PATH`.
-
-```powershell
-cargo run --locked --release -p glyph
-```
-
-Документ можно передать первым аргументом.
-
-```powershell
-cargo run --locked --release -p glyph -- "C:\Documents\Draft.glyph"
-```
-
-На Linux для сборки GPUI нужны заголовки Fontconfig, FreeType, XCB, xkbcommon и Wayland. Приложению нужны рабочая сессия X11 или Wayland и драйвер Vulkan. Нативный файловый диалог использует XDG Desktop Portal.
-
-Откройте **Appearance** в правом верхнем углу, чтобы выбрать **System**, **Light**, **Dark**, **Sepia** или **Cyberpunk**. Glyph запоминает выбор и вид библиотеки на этом устройстве. Системный заголовок окна и файловые диалоги используют оформление ОС.
-
-## Glyph Web
-
-Откройте ярлык **Glyph Web** или готовый файл `Glyph-Web/Glyph.html` в браузере. HTML содержит редактор, логотип и модуль Rust/WebAssembly для чтения и записи документов. Файлы обрабатываются на устройстве. Черновики и избранное хранятся в IndexedDB текущего браузера. Команда **Сохранить файл** скачивает копию в формате Glyph для переноса между браузером и настольным приложением.
-
-**Открыть файл** принимает DOCX, DOC, PDF, Glyph и UTF-8 TXT. PDF показывает встроенный просмотрщик браузера. Через **Файл** можно скачать DOCX или TXT и использовать печать браузера для сохранения PDF. Редактирование, вкладки, сохранение и повторное открытие локального HTML проверены в Edge, Chrome, Firefox и тестовой сборке WebKit. [Матрица проверок](TEST_REPORT.md)
-
-Для сборки из исходников нужны Python 3 и цель Rust для WebAssembly.
-
-```powershell
-rustup target add wasm32-wasip1
-python web/build.py ../Glyph-Web/Glyph.html
-```
-
-## Редактирование
-
-В левой панели **Вкладки в документе** кнопка **+** в заголовке добавляет вкладку верхнего уровня. **+** в строке выбранной вкладки создаёт подвкладку. Стрелка сворачивает ветку, карандаш меняет название. Поле **Поиск вкладок** фильтрует список по названию. **Ctrl+F** ищет текст и открывает вкладку с выбранным совпадением. Формат `.glyph` сохраняет вкладки вместе. Линейный экспорт передаёт названия как заголовки. В исходном DOCX Glyph может сохранить навигацию в отдельной части custom XML.
-
-- **Open** и **Open or import** принимают `.glyph`, `.docx`, `.doc`, `.pdf` и UTF-8 `.txt`.
-- **Word** открывается для редактирования текста и основных стилей. Объединённые ячейки отображаются как последовательные абзацы. Полный Word-пакет сохраняется внутри рабочего файла; совместимые изменения переносятся в исходную разметку. В случае конфликта экспорт сообщает причину, рабочую версию можно сохранить как .glyph. Старые документы Word 97–2003 поддерживают извлечение текста.
-- **PDF** открывается постранично с исходным оформлением и изображениями. **Edit text copy** собирает слова и абзацы по разметке PDF и координатам букв. **Original PDF** открывает исходную страницу для сверки, а **Back to text copy** возвращает к правкам. Скан без текстового слоя доступен для просмотра и печати.
-- При импорте DOCX Glyph читает размеры бумаги, поля и интервалы абзацев. В редактируемой копии PDF сохраняются границы исходных страниц, включая пустые страницы. Колонки и графические элементы можно сверить в просмотрщике оригинала.
-- **Save** сохраняет рабочую копию в `.glyph`. **File** содержит экспорт в Word, PDF и текст. Через **Share** можно сохранить копию для отправки. **Print** открывает системное окно печати Windows.
-- Клик и перетаскивание мышью ставят курсор и выделяют текст. Стрелки, Shift со стрелками и Home/End работают с клавиатуры.
-- Панель редактирования включает стили абзацев, шрифт, размер, цвета, выделение, выравнивание, межстрочный интервал, списки, чек-листы и отступы. На линейке можно задать отступ. Заголовки появляются в панели структуры.
-- В меню **Insert** доступны ссылки, локальные комментарии, изображения и разрывы страниц. В меню **Tools** доступны поиск команд, подсчёт слов и проверка орфографии с установленными словарями Windows.
-- **Extensions → Text snippets** сохраняет выделенный текст для вставки в другие документы. Обе версии принимают JSON-наборы фрагментов вида `[{"name":"Подпись","text":"С уважением, Анна"}]`.
-- Стрелка рядом с логотипом возвращает в библиотеку. **Back to editor** возвращает к текущему документу. При новом документе, открытии другого файла или закрытии окна Glyph предлагает сохранить правки.
-
-| Клавиши на Windows и Linux | Действие |
-| --- | --- |
-| Ctrl+N, Ctrl+O | Новый документ, открыть |
-| Ctrl+S, Ctrl+Shift+S | Сохранить, сохранить как |
-| Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V | Выделить всё, скопировать, вырезать, вставить текст |
-| Ctrl+Z, Ctrl+Y или Ctrl+Shift+Z | Отменить, повторить |
-| Ctrl+B, Ctrl+I, Ctrl+U | Жирный, курсив, подчёркивание |
-| Ctrl+F на главном экране | Поиск по названию файла |
-| Ctrl+F в редакторе | Поиск и замена в текущей вкладке или во всём документе |
-| Ctrl+K | Вставить ссылку |
-| Ctrl+P | Печать |
-| Ctrl+Shift+P | Поиск команд |
-
-В macOS для основных сочетаний предусмотрена клавиша Command.
-
-Документы хранятся по выбранным путям. Индекс последних 60 файлов, избранное и оформление записываются в локальную папку данных приложения `Glyph/library.json`. Миниатюры строятся из содержимого открытых или сохранённых файлов и кэшируются в памяти. Можно задать отдельный путь к индексу через `GLYPH_LIBRARY_PATH`.
-
-## Проверки
-
-```text
-cargo fmt --all -- --check
-cargo clippy --locked --workspace --all-targets --all-features --release -- -D warnings
-cargo test --locked --workspace --release
-cargo bench --locked -p glyph-validation --bench baseline
-```
-
-- [Статус выпуска](RELEASE_READINESS.md), [изменения](CHANGELOG.md) и [условия проверки пакетов](docs/RELEASE_NOTES.md)
-- [Участие в разработке](CONTRIBUTING.md) и [приватное сообщение о безопасности](SECURITY.md)
-- [Архитектура и проверка стека](ARCHITECTURE.md)
-- [Разделение Rust и платформенного кода](RUST_ARCHITECTURE.md)
-- [Матрица функций](FEATURE_PARITY.md) и [план разработки](ROADMAP.md)
-- [Результаты тестов](TEST_REPORT.md), [производительность](PERFORMANCE_REPORT.md) и [безопасность зависимостей и поставки](SECURITY_REPORT.md)
-- [Формат .glyph](docs/FORMAT.md)
-- [Исходные бенчмарки](docs/BENCHMARKS.md)
-- [Лицензия исходного кода Apache-2.0](LICENSE)
+[Release checks](RELEASE_READINESS.md) · [Tests](TEST_REPORT.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

@@ -1,9 +1,19 @@
-# Кандидат Glyph 0.1.0
+# Glyph v0.1.0
 
-Стабильный выпуск ожидает выполнения критериев приёмки. Автономный HTML открывается как локальный файл. В установке Windows ярлык Glyph запускает библиотеку, при открытии документа используется соседний редактор. [Установка и сборка](../README.md) · [Статус](../RELEASE_READINESS.md)
+Glyph is a local-first document editor built with Rust. This first open-source release supports Windows x64, Ubuntu 24.04 x86-64, and an offline browser build for Chrome, Edge, and Firefox.
 
-Процесс **Release candidates** выполняется на чистых GitHub-hosted runners с правом чтения репозитория. Он строит NSIS-установщик и переносной ZIP для Windows, AppImage и deb для Linux x86-64, приложение и pkg для macOS arm64, автономную веб-версию и архив дерева Git. В каждой папке кандидата создаётся SHA256SUMS.txt. Пакеты содержат применимые лицензионные уведомления и SBOM. Сборка из личной установки исключена из этого процесса.
+- Open and edit DOCX while retaining the original Word package. Compatible edits preserve the source tables, sections, headers, footers, and metadata.
+- Open original PDF pages or make an editable text copy when a text layer is available.
+- Add basic tables, edit individual cells, and change single-line default headers and footers in the layout panel.
+- Organize documents with nested tabs, search and replace across the document, and choose among five appearances.
+- Restore interrupted desktop drafts and reopen browser drafts from local storage.
 
-Windows-пакет в проверенном локальном прогоне без Authenticode-подписи. macOS по умолчанию использует ad-hoc подпись. На изолированном Apple runner упаковщик принимает удостоверения из Keychain через GLYPH_MAC_APP_IDENTITY, GLYPH_MAC_INSTALLER_IDENTITY и GLYPH_NOTARY_PROFILE. Фактическая подпись Developer ID, получение билета нотариальной службы и проверки Gatekeeper требуют сертификатов владельца. Сценарий CI проверяет установку и открытие приложением тестового файла. Результат чистого hosted-прогона должен войти в решение о выпуске.
+## Download
 
-[Workflow](../.github/workflows/candidates.yml) · [Упаковщик](../tools/package_release.py) · [Условия распространения зависимостей](../THIRD-PARTY.md)
+Use the Windows setup wizard or portable ZIP, the Ubuntu package or Linux AppImage, or open the offline `Glyph.html` included in the web ZIP. Match your download against `SHA256SUMS.txt`. [Installation](../README.md#install)
+
+## Scope
+
+This is an early release. Complex Word layouts are preserved in the source package, and changes incompatible with that package stop Word export. Glyph displays body content in its editor and provides a separate table and page-text panel. Advanced Word layout tools, universal PDF editing, macOS, Safari, signing, real-time collaboration, and version history are outside the v0.1.0 scope. [Known limitations](../KNOWN_LIMITATIONS.md)
+
+[Engineering checks](../RELEASE_READINESS.md) · [Measured Windows performance](../PERFORMANCE_REPORT.md) · [License inventory and notices](../THIRD-PARTY.md)

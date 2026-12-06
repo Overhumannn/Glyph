@@ -1,6 +1,6 @@
 {
   "recorded": "2026-12-06",
-  "release_decision": "NOT READY FOR RELEASE",
+  "release_decision": "NOT READY FOR RELEASE under the previous acceptance scope",
   "toolchain": "rustc 1.96.0 (ac68faa20 2026-05-25)",
   "native_tests": {
     "windows_release": 43,
@@ -502,5 +502,36 @@
     "samples": 419,
     "warm_imports": 60,
     "path": "word-worker.speedscope.json"
+  },
+  "v0_1_scope_verification": {
+    "windows_rust_tests": 46,
+    "linux_wsl_rust_tests": 44,
+    "browser_versions_verified": [
+      "Chrome",
+      "Edge",
+      "Firefox"
+    ],
+    "native_windows_layout_checkpoint": true,
+    "new_word_table_cell_header_footer_verified_in_word": true,
+    "complex_ms_word_render": {
+      "before": 11,
+      "after": 11,
+      "identical": 10,
+      "changed": [
+        {
+          "page": 1,
+          "bounds_px": [
+            173,
+            345,
+            251,
+            357
+          ],
+          "changed_pixels": 416
+        }
+      ],
+      "dpi": 96
+    },
+    "dependency_review": "15 maintenance notices reviewed; new notices and vulnerability reports fail CI",
+    "performance_series": "recorded before v0.1.0 scope freeze; numbers retained as measured"
   }
 }
