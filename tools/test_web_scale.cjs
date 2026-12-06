@@ -10,7 +10,7 @@ async function main(){
     const page=await offlinePage(browser);
     page.setDefaultTimeout(20000);
     await page.goto(pathToFileURL(path.resolve(process.argv[2])).href);
-    await page.locator("#status").filter({hasText:"Локальная библиотека"}).waitFor();
+    await page.locator("#status").filter({hasText:"Local library"}).waitFor();
     await page.evaluate(async()=>{
       const tx=database.transaction(["library","contents"],"readwrite");
       for(let i=0;i<2000;i++){
@@ -41,7 +41,7 @@ async function main(){
     assert.match(await page.locator("#sheet").innerText(),/Journal entry 299/);
     await page.locator("#sheet").click();await page.keyboard.press("End");
     for(let i=0;i<100;i++) await page.keyboard.insertText("x");
-    await page.locator("#status").filter({hasText:"Сохранено в этом браузере"}).waitFor();
+    await page.locator("#status").filter({hasText:"Saved in this browser"}).waitFor();
     for(let i=0;i<20;i++){
       await page.locator("#home").click();
       await page.locator("#search").fill("Scale");

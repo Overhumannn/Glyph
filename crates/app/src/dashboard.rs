@@ -1,12 +1,13 @@
 use std::path::PathBuf;
 
 use gpui::{
-    AnyElement, Context, Div, FontWeight, MouseButton, Pixels, Window, div, prelude::*, px, rgb,
+    AnyElement, Context, Div, FontWeight, MouseButton, Pixels, Window, div, img, prelude::*, px,
+    rgb,
 };
 
 use crate::{
     Workspace,
-    library::{Entry, Preview, Section},
+    library::{CARD_GAP, CARD_MAX, Entry, PREVIEW_HEIGHT, Preview, Section, grid_columns},
     search,
     theme::Theme,
     ui::{Icon, brand, command, dot, icon},
@@ -14,7 +15,6 @@ use crate::{
 
 const RAIL: f32 = 184.;
 const CONTENT_GUTTER: f32 = 31.;
-const CARD_GAP: f32 = 13.;
 
 impl Workspace {
     pub(crate) fn dashboard(
@@ -75,26 +75,18 @@ impl Workspace {
                 )
                 .into_any_element()
         } else {
-            let columns = if section == Section::Home
-                && !searching
-                && entries.len() == 1
-                && content >= px(680.)
-            {
-                1
-            } else if content >= px(680.) {
-                3
-            } else {
-                2
-            };
-            let card_width = (content - px(CARD_GAP * (columns - 1) as f32)) / columns as f32;
+            let columns = grid_columns(f32::from(content) as i32) as usize;
+            let gap = px(CARD_GAP as f32);
+            let card_width =
+                ((content - gap * (columns - 1) as f32) / columns as f32).min(px(CARD_MAX as f32));
             div()
                 .flex()
                 .flex_col()
-                .gap(px(CARD_GAP))
+                .gap(gap)
                 .children(entries.chunks(columns).enumerate().map(|(row, chunk)| {
                     div()
                         .flex()
-                        .gap(px(CARD_GAP))
+                        .gap(gap)
                         .w_full()
                         .children(chunk.iter().enumerate().map(|(col, entry)| {
                             self.entry_card(row * columns + col, entry, Some(card_width), theme, cx)
@@ -266,7 +258,7 @@ impl Workspace {
         div()
             .flex()
             .w_full()
-            .gap(px(CARD_GAP))
+            .gap(px(CARD_GAP as f32))
             .child(new)
             .child(open)
     }
@@ -392,15 +384,10 @@ impl Workspace {
                 cx.notify();
             }));
 
-        let featured = width.is_some_and(|w| w >= px(680.));
-        let opened = if featured {
-            format!("{}  ·  {}", entry.format_label(), entry.opened_label())
-        } else {
-            entry.opened_label()
-        };
+        let opened = entry.opened_label();
         let path = entry.path.clone();
         let name = command(("open-entry", i), theme, false, !self.busy)
-            .h(if featured { px(184.) } else { px(42.) })
+            .h(px(51.))
             .flex_1()
             .min_w_0()
             .px(px(7.))
@@ -424,25 +411,24 @@ impl Workspace {
                     )
                     .child(
                         div()
-                            .text_size(px(11.))
+                            .flex()
+                            .items_center()
+                            .gap(px(6.))
+                            .text_size(px(10.))
+                            .min_w_0()
+                            .when(width.is_some(), |row| row.pr(px(59.)))
                             .text_color(rgb(theme.muted))
-                            .child(opened),
-                    )
-                    .when(featured, |info| {
-                        info.gap(px(9.))
-                            .children(preview.and_then(Preview::excerpt_line).map(|line| {
-                                div()
-                                    .min_w_0()
-                                    .text_color(rgb(theme.muted))
-                                    .truncate()
-                                    .child(line.to_owned())
-                            }))
                             .child(
                                 div()
+                                    .px(px(4.))
+                                    .rounded(px(3.))
+                                    .bg(rgb(theme.tint))
+                                    .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(rgb(theme.accent))
-                                    .child("Open document  →"),
+                                    .child(entry.format_label()),
                             )
-                    }),
+                            .child(div().min_w_0().truncate().child(opened)),
+                    ),
             )
             .on_click(
                 cx.listener(move |view, _, window, cx| view.open_recent(path.clone(), window, cx)),
@@ -460,15 +446,21 @@ impl Workspace {
                     cx.stop_propagation();
                 }),
             );
-        let row = div()
-            .flex()
-            .items_center()
-            .min_w_0()
-            .w_full()
-            .gap(px(5.))
-            .child(name)
-            .child(star)
-            .child(more);
+        let row = div().flex().items_center().min_w_0().w_full().child(name);
+        let row = if width.is_some() {
+            row.relative().child(
+                div()
+                    .absolute()
+                    .right(px(2.))
+                    .bottom(px(0.))
+                    .flex()
+                    .gap(px(2.))
+                    .child(star)
+                    .child(more),
+            )
+        } else {
+            row.gap(px(5.)).child(star).child(more)
+        };
         let menu_path = entry.path.clone();
         let card = div()
             .id(("library-entry", i))
@@ -491,30 +483,23 @@ impl Workspace {
             let path = entry.path.clone();
             let thumbnail = div()
                 .id(("open-thumbnail", i))
-                .when(featured, |tile| tile.w(width / 3.).flex_shrink_0())
-                .when(!featured, |tile| tile.w_full())
-                .h(px(204.))
+                .w_full()
+                .h(px(PREVIEW_HEIGHT as f32))
+                .overflow_hidden()
                 .flex()
-                .items_center()
+                .items_start()
                 .justify_center()
+                .pt(px(11.))
                 .bg(rgb(theme.cover))
                 .cursor_pointer()
                 .hover(move |style| style.bg(rgb(theme.hover)))
-                .child(page_preview(preview, title, width, theme))
+                .child(page_preview(preview, width, theme))
                 .on_click(cx.listener(move |view, _, window, cx| {
                     view.open_recent(path.clone(), window, cx)
                 }));
             card.w(width)
-                .when(featured, |card| card.flex_row().items_center())
                 .child(thumbnail)
-                .child(
-                    div()
-                        .min_w_0()
-                        .when(featured, |details| details.flex_1().px(px(18.)))
-                        .when(!featured, |details| details.px(px(5.)))
-                        .py(px(4.))
-                        .child(row),
-                )
+                .child(div().min_w_0().px(px(4.)).py(px(4.)).child(row))
                 .into_any_element()
         } else {
             card.w_full()
@@ -649,43 +634,46 @@ fn theme_icon(glyph: Icon, theme: Theme) -> Div {
         .child(icon(glyph, theme.accent))
 }
 
-fn page_preview(preview: Option<&Preview>, filename: String, width: Pixels, theme: Theme) -> Div {
-    let page = div()
-        .w((width - px(28.)).min(px(152.)))
-        .h(px(177.))
-        .rounded(px(3.))
-        .p(px(15.))
+fn page_preview(preview: Option<&Preview>, width: Pixels, theme: Theme) -> Div {
+    let width = width - px(24.);
+    let paper = div()
+        .w(width)
         .overflow_hidden()
+        .flex_shrink_0()
+        .rounded(px(3.))
+        .bg(rgb(0xfffdfa))
+        .shadow_sm();
+    if let Some(thumbnail) = preview.and_then(|p| p.thumbnail.as_ref())
+        && let Some(image) = thumbnail.image()
+    {
+        let height = width * (thumbnail.height as f32 / thumbnail.width as f32);
+        return paper.h(height).child(img(image).w_full().h_full());
+    }
+    let paper = paper
+        .h(width * 1.414)
+        .px(px(17.))
+        .py(px(18.))
         .flex()
         .flex_col()
-        .gap(px(5.))
-        .border_1()
-        .border_color(rgb(0xe4deeb))
-        .bg(rgb(0xfffdfa))
-        .text_color(rgb(0x292334))
-        .shadow_md();
+        .gap(px(4.))
+        .text_color(rgb(0x302b39));
     if let Some(preview) = preview {
-        let title = if preview.title.is_empty() {
-            filename
-        } else {
-            preview.title.clone()
-        };
-        page.child(
-            div()
-                .text_size(px(9.))
-                .font_weight(FontWeight::BOLD)
-                .child(title),
-        )
-        .children(preview.paragraphs.iter().map(|text| {
-            div()
-                .text_size(px(6.7))
-                .line_height(px(10.))
-                .child(text.clone())
-        }))
+        paper
+            .when(!preview.title.is_empty(), |page| {
+                page.child(
+                    div()
+                        .text_size(px(11.))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child(preview.title.clone()),
+                )
+            })
+            .children(preview.paragraphs.iter().map(|text| {
+                div()
+                    .text_size(px(8.))
+                    .line_height(px(10.))
+                    .child(text.clone())
+            }))
     } else {
-        page.justify_center()
-            .items_center()
-            .child(icon(Icon::Document, theme.accent_fill))
-            .child(div().text_size(px(9.)).min_w_0().truncate().child(filename))
+        paper.child(icon(Icon::Document, theme.accent_fill))
     }
 }

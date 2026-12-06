@@ -2357,6 +2357,7 @@ dependencies = [
 name = "glyph"
 version = "0.1.0"
 dependencies = [
+ "base64",
  "dirs 4.0.0",
  "embed-resource",
  "fontique",

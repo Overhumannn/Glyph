@@ -24,7 +24,7 @@ function runGlyphCodec() {
           view().setUint32(written, size, true);
           return 0;
         },
-        proc_exit(code) { throw new Error("Код завершения модуля Glyph " + code); }
+        proc_exit(code) { throw new Error("Glyph module exited with code " + code); }
       };
       let bytes;
       if (typeof Uint8Array.fromBase64==="function") bytes=Uint8Array.fromBase64(data.module);
@@ -48,7 +48,7 @@ function runGlyphCodec() {
     try {
       const core = await ready;
       const ptr = core.prepare_input(data.bytes.byteLength);
-      if (!ptr) throw new Error("Файл превышает 128 МиБ");
+      if (!ptr) throw new Error("The file exceeds 128 MiB");
       new Uint8Array(core.memory.buffer, ptr, data.bytes.byteLength).set(data.bytes);
       const success = core.convert(data.operation);
       const result = new Uint8Array(core.memory.buffer, core.output_ptr(), core.output_len()).slice();

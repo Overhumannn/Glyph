@@ -17,13 +17,13 @@ async function main() {
     const tabs = page.locator(".tab-link");
     const search = page.locator("#find-query");
     async function rename(name) {
-      await open("Переименовать вкладку").click();
-      await page.getByRole("textbox",{name:"Название вкладки"}).fill(name);
-      await open("Сохранить название").click();
+      await open("Rename tab").click();
+      await page.getByRole("textbox",{name:"Tab name"}).fill(name);
+      await open("Save tab name").click();
     }
-    await page.locator("#status").filter({hasText:"Локальная библиотека"}).waitFor();
+    await page.locator("#status").filter({hasText:"Local library"}).waitFor();
     await page.locator("#new").click();
-    await open("Вкладка 1").waitFor();
+    await open("Tab 1").waitFor();
     await rename("План");
     await sheet.click(); await page.keyboard.insertText("Глава. Пример из первой.");
     await page.locator("#add-tab").click();
@@ -42,7 +42,7 @@ async function main() {
     assert.match(await sheet.innerText(),/из второй/);
     await page.keyboard.press("Control+f");
     await search.fill("ПРИМЕР");
-    await page.locator("#find-count").filter({hasText:/Совпадений: 2/}).waitFor();
+    await page.locator("#find-count").filter({hasText:/Matches: 2/}).waitFor();
     await search.press("Enter");
     await page.locator(".tab-row.current .tab-link").filter({hasText:"План"}).waitFor();
     assert.equal(await page.locator("#tab-filter").inputValue(),"");
@@ -54,7 +54,7 @@ async function main() {
     await page.locator("#find-scope").selectOption("current");
     await page.locator("#find-count").filter({hasText:/1/}).waitFor();
     await search.fill("нет такой строки");
-    await page.locator("#find-count").filter({hasText:/нет/}).waitFor();
+    await page.locator("#find-count").filter({hasText:/No matches/}).waitFor();
     await page.locator("#find-close").click();
     await open("Черновик").click();
     await page.locator("#home").click();
@@ -82,7 +82,7 @@ async function main() {
     // Locate one phrase across two formatted runs.
     await sheet.evaluate(node => { node.innerHTML="<h2>Глава</h2><p><b>Про</b>верка</p>"; node.dispatchEvent(new InputEvent("input",{bubbles:true})); });
     await page.locator(".tab-heading").filter({hasText:"Глава"}).waitFor();
-    await open("Поиск по документу").click();
+    await open("Find in document").click();
     await page.locator("#find-scope").selectOption("all");
     await search.fill("проверка"); await search.press("Enter");
     assert.equal(await page.evaluate(() => CSS.highlights.get("glyph-match").values().next().value.toString()),"Проверка");
@@ -104,8 +104,8 @@ async function main() {
       assert.match(await sheet.innerText(),/Глава. Нашли из первой/);
       await open("Материалы").click();
       assert.equal((await sheet.innerText()).trim(),"NativeTest");
-      const menu = page.locator("#menus details").filter({has:page.locator("summary",{hasText:"Файл"})});
-      for (const [label,extension] of [["Скачать текст","txt"],["Скачать Word (.docx)","docx"]]) {
+      const menu = page.locator("#menus details").filter({has:page.locator("summary",{hasText:"File"})});
+      for (const [label,extension] of [["Download text","txt"],["Download Word (.docx)","docx"]]) {
         await menu.locator("summary").click();
         const pending = page.waitForEvent("download");
         await open(label).click();
@@ -116,7 +116,7 @@ async function main() {
         } else {
           await page.locator("#file").setInputFiles({name:"Главы.docx",mimeType:"application/octet-stream",buffer:data});
           await page.waitForFunction(() => document.querySelector("#title").value === "Главы");
-          assert.deepEqual(await tabs.allTextContents(),["Вкладка 1"]);
+          assert.deepEqual(await tabs.allTextContents(),["Tab 1"]);
           assert.deepEqual(await page.locator(".tab-heading").allTextContents(),["План","Заметки","Черновик","Материалы"]);
           assert.match(await sheet.innerText(),/NativeTest/);
         }

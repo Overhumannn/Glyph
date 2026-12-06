@@ -12,8 +12,8 @@ const DocModel = (() => {
     const channels = /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/i.exec(value);
     if (channels) return Number(channels[1]) * 65536 + Number(channels[2]) * 256 + Number(channels[3]);
   }
-  function addRun(node, text, style) {
-    const part = document.createElement(style.link && safeLink(style.link) ? "a" : "span");
+  function addRun(node, text, style, links=true) {
+    const part = document.createElement(links && style.link && safeLink(style.link) ? "a" : "span");
     if (part.tagName === "A") part.href = style.link;
     if (style.bold) part.style.fontWeight = "bold";
     if (style.italic) part.style.fontStyle = "italic";
@@ -69,14 +69,14 @@ const DocModel = (() => {
     cancelAnimationFrame(paperFrame);
     if (sheet.dataset.paper) paperFrame = requestAnimationFrame(() => paginate(sheet));
   }
-  function render(model, sheet) {
+  function render(model, sheet, preview=false) {
     const paper = model.page;
-    if (paper) {
+    if (!preview && paper) {
       sheet.dataset.paper = JSON.stringify(paper);
       sheet.parentElement.style.width = paper.width / 15 + "px";
       sheet.style.padding = [paper.top,paper.right,paper.bottom,paper.left].map(v => v / 20 + "pt").join(" ");
       sheet.style.setProperty("--page-height",paper.height / 15 + "px");
-    } else {
+    } else if (!preview) {
       delete sheet.dataset.paper;
       sheet.parentElement.style.removeProperty("width");
       for (const name of ["padding","min-height","--page-height"]) sheet.style.removeProperty(name);
@@ -99,7 +99,7 @@ const DocModel = (() => {
       const bytes = utf8.encode(block.text);
       let start = 0;
       for (const run of block.runs) {
-        addRun(node, decode.decode(bytes.subarray(start, run.end)), run.style);
+        addRun(node, decode.decode(bytes.subarray(start, run.end)), run.style, !preview);
         start = run.end;
       }
       if (block.picture) node.append(pictureNode(block.picture));
@@ -108,7 +108,7 @@ const DocModel = (() => {
     }
     sheet.replaceChildren(fragment);
     markers(sheet);
-    paginate(sheet);
+    if (!preview) paginate(sheet);
   }
   function markers(sheet) {
     let number = 0;

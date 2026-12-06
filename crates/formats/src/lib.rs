@@ -1,7 +1,6 @@
 //! Local Word and PDF format adapters for Glyph.
 
 mod legacy;
-#[cfg(not(target_family = "wasm"))]
 mod pdf;
 #[cfg(not(target_family = "wasm"))]
 mod pdf_export;
@@ -25,10 +24,9 @@ use image::{ImageFormat, ImageReader, Limits};
 use thiserror::Error;
 
 pub use legacy::import as import_legacy_word;
+pub use pdf::{Pdf, PdfPage, pdf_preview_png};
 #[cfg(not(target_family = "wasm"))]
-pub use pdf::{Pdf, PdfPage};
-#[cfg(not(target_family = "wasm"))]
-pub use pdf_export::{export_pdf, layout_pdf};
+pub use pdf_export::{document_preview, export_pdf, layout_pdf};
 pub use pdf_text::import_pdf_text;
 pub use word::{
     WordWarnings, import as import_docx, import_with_warnings as import_docx_with_warnings,

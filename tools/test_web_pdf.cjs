@@ -10,7 +10,7 @@ async function main() {
   try {
     const page = await offlinePage(browser);
     await page.goto(pathToFileURL(path.resolve(process.argv[2])).href);
-    await page.locator("#status").filter({hasText:"Локальная библиотека"}).waitFor();
+    await page.locator("#status").filter({hasText:"Local library"}).waitFor();
     const file = path.join(__dirname,"../crates/formats/tests/fixtures/positioned-words.pdf");
     await page.locator("#file").setInputFiles(file);
     await page.locator("#pdf").waitFor();

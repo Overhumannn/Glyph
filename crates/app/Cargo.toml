@@ -19,6 +19,7 @@ required-features = ["packaged-library"]
 test = false
 
 [dependencies]
+base64 = "0.22"
 futures-channel = "0.3"
 gpui = "=0.2.2"
 dirs = "4"

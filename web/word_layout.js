@@ -10,9 +10,9 @@ async function editWordLayout() {
   if (!docTabs || active?.type !== "document") return;
   const owner = docTabs;
   const dialog = $("dialog");
-  panel("Таблицы и колонтитулы", body => {
+  panel("Tables and page text", body => {
     const loading = document.createElement("p");
-    loading.textContent = "Читаем разметку документа…";
+    loading.textContent = "Reading document layout…";
     body.append(loading);
   });
   try {
@@ -40,7 +40,7 @@ function renderWordLayout(layout, owner) {
     message.textContent = "";
     const field = textInput(label,value);
     field.maxLength = 256;
-    const submit = button("Применить", async () => {
+    const submit = button("Apply", async () => {
       if (submit.disabled || docTabs !== owner) return;
       submit.disabled = true;
       try {
@@ -51,7 +51,7 @@ function renderWordLayout(layout, owner) {
         replaceLayoutTabs(new DocumentTabs(result));
         layoutHistory = {before,after:docTabs,redo:false};
         $("dialog").close();
-        status("Разметка изменена");
+        status("Layout updated");
       } catch (error) {
         message.textContent = String(error.message || error);
       } finally {
@@ -67,22 +67,22 @@ function renderWordLayout(layout, owner) {
     field.focus();
     field.select();
   };
-  const append = button("Добавить таблицу…", () => {
-    edit("Строки × столбцы (до 12 × 8)","2 × 2",value => {
+  const append = button("Add table…", () => {
+    edit("Rows × columns (up to 12 × 8)","2 × 2",value => {
       const dimensions = value.match(/^\s*(\d+)\s*[×xX]\s*(\d+)\s*$/u);
-      if (!dimensions) throw Error("Укажите размер таблицы, например 2 × 3.");
+      if (!dimensions) throw Error("Enter table dimensions such as 2 × 3.");
       return {kind:"table", rows:Number(dimensions[1]), columns:Number(dimensions[2])};
     });
   });
   menu.append(append);
-  for (const [kind,label] of [["header","Верхний колонтитул"],["footer","Нижний колонтитул"]]) {
+  for (const [kind,label] of [["header","Header"],["footer","Footer"]]) {
     const field = button(label, () => edit(label,layout[kind],text => ({kind,text})));
     field.disabled = layout[kind] === null;
     menu.append(field);
   }
   if (layout.tables.length) {
-    picker.setAttribute("aria-label","Таблица");
-    layout.tables.forEach((_,index) => picker.add(new Option("Таблица "+(index+1),index)));
+    picker.setAttribute("aria-label","Table");
+    layout.tables.forEach((_,index) => picker.add(new Option("Table "+(index+1),index)));
     const draw = () => {
       const table = document.createElement("table"), rows = document.createElement("tbody");
       layout.tables[Number(picker.value)].forEach((row,i) => {
@@ -90,7 +90,7 @@ function renderWordLayout(layout, owner) {
         row.forEach((cell,j) => {
           const td = document.createElement("td");
           td.colSpan = cell.span;
-          const label = "Ячейка "+(i+1)+":"+ (j+1);
+          const label = "Cell "+(i+1)+":"+ (j+1);
           const control = button(cell.text || label, () => edit(label,cell.text,text =>
             ({kind:"cell",paragraph:cell.paragraph,text})),label);
           control.disabled = cell.paragraph === null;

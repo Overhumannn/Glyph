@@ -109,7 +109,7 @@ fn restarted_word_sections_after_an_empty_cover_are_sibling_tabs() {
             .iter()
             .map(|t| (t.name.as_str(), t.depth, book.block_index(t.start).unwrap()))
             .collect::<Vec<_>>(),
-        [("Вкладка 1", 0, 0), ("One", 1, 1), ("Two", 1, 3)]
+        [("Tab 1", 0, 0), ("One", 1, 1), ("Two", 1, 3)]
     );
     assert!(
         read(&body.replace(r#"w:start="1""#, r#"w:start="2""#))

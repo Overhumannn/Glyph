@@ -53,7 +53,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.library.record_pdf(&path);
+        self.library.remember(&path);
         self.source_path = Some(path);
         self.path = None;
         self.saved_revision = Some(self.editor.book_revision());

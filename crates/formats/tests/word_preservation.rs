@@ -188,7 +188,7 @@ fn editing_a_body_run_preserves_numbering_hyperlinks_notes_media_and_properties(
         ("word/numbering.xml",r#"<w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:num w:numId="7"><w:abstractNumId w:val="1"/></w:num></w:numbering>"#.as_bytes()),
         ("word/footnotes.xml",b"<notes>Protected note</notes>"),
         ("docProps/custom.xml",b"<properties>Private to this file</properties>"),
-        ("word/media/image2.png",include_bytes!("../../app/assets/glyph-mark.png").as_slice()),
+        ("word/media/image2.png",include_bytes!("../../../assets/branding/glyph-mark.png").as_slice()),
     ] { package.insert(name.into(),bytes.to_vec()); }
     let (doc, _) = import_docx(&loose_pack(package.clone())).unwrap();
     let cell = doc

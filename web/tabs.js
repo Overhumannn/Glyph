@@ -8,9 +8,9 @@ function newSheet() {
   node.className = "document-sheet";
   node.contentEditable = "true";
   node.spellcheck = true;
-  node.lang = "ru";
+  node.lang = "en";
   node.setAttribute("role","textbox");
-  node.setAttribute("aria-label","Текст документа");
+  node.setAttribute("aria-label","Document text");
   node.setAttribute("aria-multiline","true");
   return node;
 }
@@ -27,7 +27,7 @@ class DocumentTabs {
         blocks:blocks.slice(byId.get(tab.start),i+1 < tabs.length ? byId.get(tabs[i+1].start) : blocks.length), page
       },tab.depth || 0));
     } else {
-      this.items = [newTabState(DocModel.uuid(),"Вкладка 1",documentModel)];
+      this.items = [newTabState(DocModel.uuid(),"Tab 1",documentModel)];
     }
     this.index = Math.max(0,this.items.findIndex(tab => tab.id === active_tab));
     this.searchCache = null;
@@ -113,7 +113,7 @@ function saveCaret() {
 function addTab(child=false) {
   if (!docTabs || (child && docTabs.current.depth >= 255)) return;
   let n = docTabs.items.length+1;
-  while (docTabs.items.some(tab => tab.name === "Вкладка " + n)) n++;
+  while (docTabs.items.some(tab => tab.name === "Tab " + n)) n++;
   const model = emptyDocument(); model.page = docTabs.page;
   const depth = child ? docTabs.current.depth + 1 : 0;
   let index = docTabs.items.length;
@@ -121,7 +121,7 @@ function addTab(child=false) {
     index = docTabs.index + 1;
     while (index < docTabs.items.length && docTabs.items[index].depth >= depth) index++;
   }
-  docTabs.items.splice(index,0,newTabState(DocModel.uuid(),"Вкладка " + n,model,depth));
+  docTabs.items.splice(index,0,newTabState(DocModel.uuid(),"Tab " + n,model,depth));
   docTabs.explicit = true;
   docTabs.searchCache = null;
   $("tab-filter").value = "";
@@ -129,12 +129,12 @@ function addTab(child=false) {
 }
 function renameTab() {
   const tab = docTabs.current;
-  panel("Переименовать вкладку",body => {
-    const input = textInput("Название вкладки",tab.name);
+  panel("Rename tab",body => {
+    const input = textInput("Tab name",tab.name);
     function commit() {
       const name = input.value.trim();
       if (!name || Array.from(name).length > 120 || /[\u0000-\u001f\u007f-\u009f]/u.test(name)) {
-        input.setCustomValidity("Введите название длиной от 1 до 120 символов"); input.reportValidity(); return;
+        input.setCustomValidity("Use a name from 1 to 120 characters"); input.reportValidity(); return;
       }
       tab.name = name; docTabs.explicit = true;
       $("tab-filter").value = ""; $("dialog").close(); renderTabList(); changed(false);
@@ -142,11 +142,11 @@ function renameTab() {
     }
     input.oninput = () => input.setCustomValidity("");
     input.onkeydown = event => { if (event.key === "Enter") { event.preventDefault(); commit(); } };
-    body.append(input,button("Сохранить название",commit)); input.focus(); input.select();
+    body.append(input,button("Save tab name",commit)); input.focus(); input.select();
   });
 }
 function foldButton(key, label, closed, toggle) {
-  const name = (closed ? "Развернуть " : "Свернуть ") + label;
+  const name = (closed ? "Expand " : "Collapse ") + label;
   const control = button(closed ? "▸" : "▾",() => {
     toggle();
     renderTabList();
@@ -179,10 +179,10 @@ function renderTabList() {
     }
     if (current) {
       if (tab.depth < 255) {
-        const child = button("+",() => addTab(true),"Добавить подвкладку");
+        const child = button("+",() => addTab(true),"Add subtab");
         child.className = "tab-rename"; row.append(child);
       }
-      const rename = button("✎",renameTab,"Переименовать вкладку"); rename.className="tab-rename"; row.append(rename);
+      const rename = button("✎",renameTab,"Rename tab"); rename.className="tab-rename"; row.append(rename);
       if (tab.outlineClosed) continue;
       let hiddenBelow = Infinity;
       for (const [i,heading] of headings.entries()) {
@@ -207,7 +207,7 @@ function renderTabList() {
       }
     }
   }
-  if (!rows.childNodes.length) { const empty = document.createElement("p"); empty.className = "empty"; empty.textContent = "Вкладок не найдено"; rows.append(empty); }
+  if (!rows.childNodes.length) { const empty = document.createElement("p"); empty.className = "empty"; empty.textContent = "No matching tabs"; rows.append(empty); }
   $("tab-list").replaceChildren(rows);
 }
 function tabsEdited() {
@@ -343,8 +343,8 @@ async function updateFind() {
   const hits = await pending;
   if ($("find-bar").hidden || docTabs?.searchCache?.result !== pending) return;
   const selected = hits.indexOf(currentHit);
-  $("find-count").textContent = !$("find-query").value ? "" : !hits.length ? "Совпадений нет" :
-    selected >= 0 ? (selected+1)+" из "+hits.length+" · "+docTabs.items[currentHit.tab].name : "Совпадений: "+hits.length;
+  $("find-count").textContent = !$("find-query").value ? "" : !hits.length ? "No matches" :
+    selected >= 0 ? (selected+1)+" of "+hits.length+" · "+docTabs.items[currentHit.tab].name : "Matches: "+hits.length;
   $("find-prev").disabled = $("find-next").disabled = $("replace-all").disabled = !hits.length;
   $("find-results").replaceChildren(...hits.slice(0,5).map(hit => {
     const result = button(docTabs.items[hit.tab].name+" · "+hit.snippet,() => showHit(hit));
@@ -389,7 +389,7 @@ async function replaceDocumentMatches() {
     changed();
   }
   switchTab(original,false); currentHit = null; renderFind();
-  status("Заменено: "+hits.length); $("find-query").focus();
+  status("Replaced: "+hits.length); $("find-query").focus();
 }
 
 function continuousModel(model) {

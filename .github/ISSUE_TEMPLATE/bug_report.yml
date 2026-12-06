@@ -1,0 +1,24 @@
+name: Bug report
+description: Report an issue you can reproduce in Glyph
+title: "[Bug] "
+body:
+  - type: input
+    id: environment
+    attributes:
+      label: Glyph version and platform
+      placeholder: v0.1.0, Windows x64 or Firefox
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps and expected behaviour
+      description: Include a synthetic document if the issue depends on a file. Remove personal data before attaching anything.
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: What happened
+    validations:
+      required: true

@@ -12,7 +12,7 @@ const {browserType,offlinePage}=require("./test_offline.cjs");
     for(let i=0;i<5;i++){
       const page=await offlinePage(browser);
       await page.goto(pathToFileURL(path.resolve(html)).href);
-      await page.locator("#status").filter({hasText:"Локальная библиотека"}).waitFor();
+      await page.locator("#status").filter({hasText:"Local library"}).waitFor();
       samples.push(await page.evaluate(async(data)=>{
         const bytes=Uint8Array.from(atob(data), c=>c.charCodeAt(0));
         const second=bytes.slice();

@@ -420,12 +420,12 @@ pub(super) fn projection(
                     .map(|p| p.text().trim())
                     .find(|s| !s.is_empty());
                 let name = if index == 0 {
-                    "Вкладка 1".into()
+                    "Tab 1".into()
                 } else {
                     title
                         .filter(|s| s.chars().count() <= 120 && !s.chars().any(char::is_control))
                         .map(str::to_owned)
-                        .unwrap_or_else(|| format!("Раздел {index}"))
+                        .unwrap_or_else(|| format!("Section {index}"))
                 };
                 glyph_document::TabSection {
                     start,

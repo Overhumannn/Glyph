@@ -1,0 +1,10 @@
+name: Feature request
+description: Describe a workflow that Glyph could support
+body:
+  - type: textarea
+    id: workflow
+    attributes:
+      label: What would you like to do?
+      description: Describe the current workflow and the outcome you need.
+    validations:
+      required: true

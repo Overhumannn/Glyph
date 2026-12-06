@@ -80,6 +80,7 @@ jobs:
           if (!(Test-Path -LiteralPath $path)) { throw 'Requested browser executable is missing' }
           "GLYPH_TEST_BROWSER=$path" >> $env:GITHUB_ENV
       - run: node tools/test_web_library.cjs dist/Glyph.html
+      - run: node tools/test_web_previews.cjs dist/Glyph.html
       - run: node tools/test_web_tabs.cjs dist/Glyph.html
       - run: node tools/test_web_recovery.cjs dist/Glyph.html
       - run: node tools/test_web_word.cjs dist/Glyph.html

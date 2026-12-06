@@ -8,6 +8,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use glyph_document::{Document, Kind};
 use serde::{Deserialize, Serialize};
 
@@ -15,6 +16,13 @@ use crate::theme::Appearance;
 
 const MAX_RECENT: usize = 60;
 const MAX_METADATA_BYTES: u64 = 512 * 1024;
+pub(crate) const CARD_GAP: i32 = 14;
+pub(crate) const CARD_MAX: i32 = 216;
+pub(crate) const PREVIEW_HEIGHT: i32 = 221;
+
+pub(crate) fn grid_columns(width: i32) -> i32 {
+    ((width + CARD_GAP) / (CARD_MAX + CARD_GAP)).clamp(1, 5)
+}
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(crate) enum Section {
@@ -174,21 +182,69 @@ impl LibraryData {
     }
 }
 
+#[derive(Deserialize, Serialize)]
+pub(crate) struct Thumbnail {
+    pub(crate) width: u32,
+    pub(crate) height: u32,
+    pixels: String,
+    #[serde(skip)]
+    raster: std::sync::OnceLock<Option<Vec<u8>>>,
+    #[serde(skip)]
+    image: std::sync::OnceLock<Option<Arc<gpui::RenderImage>>>,
+}
+
+impl Thumbnail {
+    fn new(page: glyph_formats::PdfPage) -> Self {
+        Self {
+            width: page.width,
+            height: page.height,
+            pixels: STANDARD.encode(page.pixels),
+            raster: Default::default(),
+            image: Default::default(),
+        }
+    }
+
+    pub(crate) fn pixels(&self) -> Option<&[u8]> {
+        self.raster
+            .get_or_init(|| {
+                let length = (u64::from(self.width) * u64::from(self.height)).checked_mul(4)?;
+                if length == 0
+                    || self.width > 420
+                    || self.height > 420
+                    || self.pixels.len() != (length as usize).div_ceil(3) * 4
+                {
+                    return None;
+                }
+                STANDARD
+                    .decode(&self.pixels)
+                    .ok()
+                    .filter(|bytes| bytes.len() as u64 == length)
+            })
+            .as_deref()
+    }
+
+    pub(crate) fn image(&self) -> Option<Arc<gpui::RenderImage>> {
+        self.image
+            .get_or_init(|| {
+                let raw = self.pixels()?.to_vec();
+                let bitmap = image::RgbaImage::from_raw(self.width, self.height, raw)?;
+                Some(Arc::new(gpui::RenderImage::new([image::Frame::new(
+                    bitmap,
+                )])))
+            })
+            .clone()
+    }
+}
+
 #[derive(Clone, Deserialize, Serialize)]
 pub(crate) struct Preview {
     pub(crate) title: String,
     pub(crate) paragraphs: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) thumbnail: Option<Arc<Thumbnail>>,
 }
 
 impl Preview {
-    pub(crate) fn excerpt_line(&self) -> Option<&str> {
-        self.paragraphs
-            .iter()
-            .filter(|line| !line.starts_with("PDF ·"))
-            .max_by_key(|line| line.len())
-            .map(String::as_str)
-    }
-
     pub(crate) fn text_file(path: &Path) -> Option<Self> {
         let mut prefix = Vec::new();
         File::open(path)
@@ -200,49 +256,50 @@ impl Preview {
         let paragraphs = text
             .trim_start_matches('\u{feff}')
             .lines()
-            .filter(|s| !s.trim().is_empty())
-            .take(4)
-            .map(|s| excerpt(s, 180))
+            .take(16)
+            .map(|s| excerpt(s, 220))
             .collect();
         Some(Self {
             title: String::new(),
             paragraphs,
+            thumbnail: None,
         })
     }
+
     pub(crate) fn read_path(path: &Path) -> Option<Self> {
         if let Some(extension) = path.extension().and_then(|s| s.to_str()) {
             if extension.eq_ignore_ascii_case("pdf") {
-                let (count, doc) = glyph_formats::Pdf::preview(path).ok()?;
-                let mut paragraphs = vec![format!(
-                    "PDF · {count} {}",
-                    if count == 1 { "page" } else { "pages" }
-                )];
-                if let Some(doc) = doc {
-                    paragraphs.extend(
-                        doc.blocks()
-                            .iter()
-                            .filter(|b| !b.text().trim().is_empty())
-                            .take(3)
-                            .map(|b| excerpt(b.text(), 150)),
-                    );
+                let pdf = glyph_formats::Pdf::open_path(path).ok()?;
+                let page = pdf.thumbnail().ok();
+                let mut preview = Self {
+                    title: String::new(),
+                    paragraphs: Vec::new(),
+                    thumbnail: page.map(|p| Arc::new(Thumbnail::new(p))),
+                };
+                if preview.thumbnail.is_none() {
+                    preview
+                        .paragraphs
+                        .push(format!("{} pages", pdf.page_count()));
                 }
-                return Some(Self {
-                    title: path.file_stem()?.to_string_lossy().into_owned(),
-                    paragraphs,
-                });
+                return Some(preview);
             }
             if extension.eq_ignore_ascii_case("txt") {
                 return Self::text_file(path);
             }
         }
         let (document, _) = glyph_formats::open_editable(path).ok()?;
-        Some(Self::from_document(&document))
+        let mut preview = Self::from_document(&document);
+        preview.thumbnail = glyph_formats::document_preview(&document)
+            .ok()
+            .map(|page| Arc::new(Thumbnail::new(page)));
+        Some(preview)
     }
-    pub(crate) fn from_document(document: &Document) -> Self {
+
+    fn from_document(document: &Document) -> Self {
         let mut blocks = document
             .blocks()
             .iter()
-            .filter(|block| !block.text().trim().is_empty());
+            .skip_while(|block| block.text().trim().is_empty());
         let title = if blocks
             .clone()
             .next()
@@ -250,16 +307,20 @@ impl Preview {
         {
             blocks
                 .next()
-                .map(|block| excerpt(block.text(), 62))
+                .map(|block| excerpt(block.text(), 72))
                 .unwrap_or_default()
         } else {
             String::new()
         };
         let paragraphs = blocks
-            .take(4)
-            .map(|block| excerpt(block.text(), 180))
+            .take(12)
+            .map(|block| excerpt(block.text(), 220))
             .collect();
-        Self { title, paragraphs }
+        Self {
+            title,
+            paragraphs,
+            thumbnail: None,
+        }
     }
 }
 
@@ -321,19 +382,11 @@ impl Library {
         (library, writer)
     }
 
-    pub(crate) fn remember(&mut self, path: &Path, document: &Document) {
-        if path
-            .extension()
-            .is_some_and(|e| e.eq_ignore_ascii_case("pdf"))
-        {
-            self.record_pdf(path);
-            return;
-        }
-        self.remember_preview(path, Preview::from_document(document));
-    }
-
-    pub(crate) fn record_pdf(&mut self, path: &Path) {
-        self.data.record(path.to_path_buf(), now());
+    pub(crate) fn remember(&mut self, path: &Path) {
+        self.data.record(path.to_owned(), now());
+        self.previews.remove(path);
+        self.previews
+            .retain(|p, _| self.data.entries.iter().any(|entry| &entry.path == p));
         self.persist();
     }
 
@@ -353,14 +406,6 @@ impl Library {
         if let Some(preview) = preview {
             self.previews.insert(new.to_owned(), Some(preview));
         }
-        self.persist();
-    }
-
-    pub(crate) fn remember_preview(&mut self, path: &Path, preview: Preview) {
-        self.data.record(path.to_owned(), now());
-        self.previews.insert(path.to_owned(), Some(preview));
-        self.previews
-            .retain(|path, _| self.data.entries.iter().any(|entry| &entry.path == path));
         self.persist();
     }
 
@@ -564,12 +609,14 @@ mod tests {
             writer: None,
             error: Arc::new(Mutex::new(None)),
         };
-        library.remember_preview(
-            &first,
-            Preview {
+        library.remember(&first);
+        library.previews.insert(
+            first.clone(),
+            Some(Preview {
                 title: "Original".into(),
                 paragraphs: Vec::new(),
-            },
+                thumbnail: None,
+            }),
         );
         library.star(&first);
         library.file_changed(&first, &renamed, true);

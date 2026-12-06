@@ -26113,6 +26113,7 @@
     {
       "ref": "pkg:cargo/glyph@0.1.0",
       "dependsOn": [
+        "pkg:cargo/base64@0.22.1",
         "pkg:cargo/dirs@4.0.0",
         "pkg:cargo/embed-resource@3.0.12",
         "pkg:cargo/fontique@0.14.0",

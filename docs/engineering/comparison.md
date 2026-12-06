@@ -1,0 +1,11 @@
+# Document workflows
+
+| Workflow | Glyph | Google Docs | Microsoft Word | LibreOffice Writer |
+| --- | --- | --- | --- | --- |
+| Continue offline and reopen a document | Checked with local files and self-contained HTML. Browser drafts require working local storage. | Offers offline editing after setup in a compatible browser. | The desktop app can edit offline and sync cloud documents after reconnecting. | Writer opened original and exported DOCX files locally and rendered both as PDFs in the comparison. |
+| Suggest an edit for review | Local comments are available. Reviewing suggestions is a future feature. | Suggestions can be accepted or rejected. | Track Changes supports accepting and rejecting edits. | Tracked changes include insertions, deletions, and text changes. |
+| Edit a line of a complex DOCX and compare pages | Checked on one real document and a synthetic example. Compatible edits retain untouched parts of the package. | Page comparison is outside this test series. | Separate Microsoft Word checks appear in the test report. | When Writer rendered every page of the real document, changes were confined to the edited line. |
+
+Product documentation describes the available features. Local Glyph tests are documented separately. [Google Docs offline](https://support.google.com/docs/answer/6388102?hl=en) · [Google Docs suggestions](https://support.google.com/docs/answer/6033474?hl=en) · [Word co-authoring](https://support.microsoft.com/en-us/sharepoint/get-started-with-sharepoint/document-collaboration-and-co-authoring) · [Word Track Changes](https://support.microsoft.com/en-us/word/training/track-changes-in-word) · [Writer Track Changes](https://help.libreoffice.org/latest/en-US/text/shared/guide/redlining_enter.html)
+
+A performance comparison would use identical documents, fonts, DPI, hardware, and display refresh settings. A first launch, a new process with a warm cache, and refocusing an existing window are separate scenarios. File-open timing ends at the first frame with content, and input timing ends at the frame carrying that edit. The current performance series measures Glyph. [Performance report](performance-report.md) · [Test report](test-report.md)

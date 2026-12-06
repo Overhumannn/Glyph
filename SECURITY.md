@@ -1,5 +1,5 @@
-# Сообщения о безопасности
+# Reporting a security issue
 
-Если в репозитории включена функция GitHub Private vulnerability reporting, отправьте отчёт через раздел **Security → Report a vulnerability**. Укажите версию, платформу, влияние и минимальные шаги на синтетических данных. Если приватный канал ещё не включён, можно запросить его открытие у владельца репозитория без публикации чувствительных деталей.
+Use **Security → Report a vulnerability** if GitHub private vulnerability reporting is available. Include the affected version, platform, impact, and safe steps using synthetic data. If private reporting is unavailable, ask a maintainer to open a private reporting channel before sharing sensitive details.
 
-Зависимости фиксируются в Cargo.lock. Проверки RustSec и cargo-deny настроены в CI. Результаты и область проверки текущего кандидата приведены в отчёте. [Отчёт](SECURITY_REPORT.md)
+Glyph pins dependencies in Cargo.lock. CI runs RustSec, cargo-deny, and an explicit review of known maintenance warnings. [Security report](docs/engineering/security-report.md)

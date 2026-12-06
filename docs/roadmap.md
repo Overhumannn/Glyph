@@ -11,4 +11,4 @@ Local editing and recovery, preserved Word exports, original PDF viewing, simple
 - Build version history and sharing workflows that can support real-time collaboration.
 - Profile and improve performance on a broader range of hardware.
 
-[Release scope and tests](RELEASE_READINESS.md) · [Current limitations](KNOWN_LIMITATIONS.md)
+[Release scope and tests](engineering/release-readiness.md) · [Current limitations](compatibility/known-limitations.md)

@@ -562,7 +562,7 @@ impl Workspace {
                 view.busy = false;
                 match result {
                     Ok(path) => {
-                        view.library.remember(&path, &view.editor.snapshot());
+                        view.library.remember(&path);
                         view.path = Some(path);
                         view.source_path = None;
                         view.original_pdf = None;
@@ -614,7 +614,7 @@ impl Workspace {
                     .as_ref()
                     .or(imported.as_ref().map(|(source, _)| source))
                 {
-                    self.library.remember(path, editor.document());
+                    self.library.remember(path);
                 }
                 self.editor = glyph_document::TabbedEditor::new(editor);
                 self.saved_revision = Some(self.editor.book_revision());

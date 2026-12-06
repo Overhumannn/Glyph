@@ -21,7 +21,7 @@ async function run() {
       },failure);
       await page.goto(url);await page.locator("#new").click();
       await page.locator("#sheet").click();await page.keyboard.insertText("Recovered after "+failure);
-      await page.locator("#status").filter({hasText:"Сохранена резервная копия"}).waitFor();
+      await page.locator("#status").filter({hasText:"Backup saved in this browser"}).waitFor();
       await page.reload();
       await page.locator(".doc-card").first().click();await page.locator("#sheet").getByText("Recovered after "+failure).waitFor();
       // Close before the delayed primary transaction runs. A complete secondary record must exist synchronously.

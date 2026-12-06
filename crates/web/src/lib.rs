@@ -89,6 +89,7 @@ fn convert_file(operation: u32, input: &[u8]) -> Result<Vec<u8>, Box<dyn Error>>
             )?)?);
         }
         13 => return search_document(input),
+        15 => return Ok(glyph_formats::pdf_preview_png(input.to_vec())?),
         14 => {
             let (doc, query, replacement): (Document, String, String) =
                 serde_json::from_slice(input)?;

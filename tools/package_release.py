@@ -13,6 +13,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["workspace"]["package"]["version"]
 ICON = ROOT / "crates/app/assets"
+MARK = ROOT / "assets/branding/glyph-mark.png"
 
 
 def run(*command, **kwargs):
@@ -63,7 +64,7 @@ def linux(stage, out, binary, inventory):
     shutil.copy2(binary/"glyph", usr/"bin/glyph")
     icon = usr/"share/icons/hicolor/256x256/apps/glyph.png"
     icon.parent.mkdir(parents=True)
-    run("convert",ICON/"glyph-mark.png","-resize","256x256",icon)
+    run("convert",MARK,"-resize","256x256",icon)
     desktop = usr/"share/applications/glyph.desktop"
     desktop.parent.mkdir(parents=True)
     desktop.write_text("[Desktop Entry]\nType=Application\nName=Glyph\nExec=glyph %f\nIcon=glyph\nCategories=Office;WordProcessor;\n")
@@ -96,7 +97,7 @@ def macos(stage, out, binary, inventory):
     for size in [16,32,128,256,512]:
         for scale in (1,2):
             pixels = str(size*scale)
-            run("sips","-z",pixels,pixels,ICON/"glyph-mark.png","--out",icons/f"icon_{size}x{size}{'@2x' if scale==2 else ''}.png",
+            run("sips","-z",pixels,pixels,MARK,"--out",icons/f"icon_{size}x{size}{'@2x' if scale==2 else ''}.png",
                 stdout=subprocess.DEVNULL)
     run("iconutil","--convert","icns",icons,"--output",resources/"Glyph.icns")
     with (contents/"Info.plist").open("wb") as file:

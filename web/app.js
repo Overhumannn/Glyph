@@ -59,14 +59,14 @@ async function storeDocument(doc, item, content) {
       const current = lookup.result;
       if ((current && (current.trashed || current.revision !== doc.revision)) || (!current && doc.revision > 0)) {
         item.id = DocModel.uuid();
-        item.title += " (копия)";
+        item.title += " (copy)";
       }
       item.revision = (current?.revision || 0) + 1;
       index.put(item);
       tx.objectStore("contents").put(content,item.id);
     };
     tx.oncomplete = () => resolve(item);
-    tx.onabort = tx.onerror = () => reject(tx.error || new Error("Не удалось сохранить черновик"));
+    tx.onabort = tx.onerror = () => reject(tx.error || new Error("Could not save the draft"));
   }); } catch {
     // A failed IndexedDB write leaves the previous revision intact. Save this edit independently.
     if (doc.revision && !memory.has(item.id)) item.id=DocModel.uuid();
@@ -76,7 +76,7 @@ async function storeDocument(doc, item, content) {
 function storeBackup(doc,item,content) {
   const existing=readRecoveryEntries().get(item.id);
   if (existing && existing.meta.revision!==doc.revision) {
-    item.id=DocModel.uuid();item.title+=" (копия)";
+    item.id=DocModel.uuid();item.title+=" (copy)";
   }
   item.revision=(doc.revision || 0)+1;
   if (writeRecovery(item,content)) volatileDrafts.delete(item.id);
@@ -106,8 +106,8 @@ function saveCurrent() {
     if (doc.rescueId && !doc.rescueOnExit && !volatileDrafts.has(meta.id) && doc.version===version) {removeRecovery(doc.rescueId);doc.rescueId=null;}
     if (active === doc && doc.version === version) {
       const temporary=volatileDrafts.has(meta.id);
-      status(temporary ? "Черновик в памяти вкладки. Хранилище недоступно. Скачайте файл." :
-        memory.has(meta.id) ? "Сохранена резервная копия в этом браузере" : "Сохранено в этом браузере",temporary);
+      status(temporary ? "Browser storage is unavailable. Download a copy to keep this draft." :
+        memory.has(meta.id) ? "Backup saved in this browser" : "Saved in this browser",temporary);
     }
   });
   saveQueue = task.catch(() => {});
@@ -118,13 +118,13 @@ function changed(content=true) {
   if (content && active.type === "document") { tabsEdited(); DocModel.schedulePages(sheet); }
   active.version++;
   if (!database && active.type === "document") volatileDrafts.add(active.id);
-  status("Сохранение…");
+  status("Saving…");
   if (!timer) timer = setTimeout(() => safely(saveCurrent),350);
   if (active.type !== "pdf") updateCount();
 }
 function updateCount() {
   const text = sheet.innerText.trim();
-  $("word-count").textContent = text ? "Слов: " + text.split(/\s+/u).length : "Слов: 0";
+  $("word-count").textContent = text ? "Words: " + text.split(/\s+/u).length : "Words: 0";
 }
 function setScreen(name) {
   $("import-warning").textContent = name === "workspace" ? active?.importWarning || "" : "";
@@ -144,37 +144,44 @@ function releasePdf() {
     pdfUrl = null;
   }
 }
-const libraryDate = new Intl.DateTimeFormat("ru");
+const libraryDate = new Intl.DateTimeFormat("en",{dateStyle:"medium"});
 function documentTile(item) {
-  const card = button("",() => item.trashed ? showDocumentMenu(item,card) : openRecent(item));
+  const card = button("", () => item.trashed ? showDocumentMenu(item,card) : openRecent(item));
   card.className = "doc-card";
-  const cover = document.createElement("div"); cover.className = "cover";
-  const thumb = document.createElement("div"); thumb.className = "thumb"; thumb.textContent = item.preview || item.title;
-  cover.append(thumb);
+  card.setAttribute("aria-label",item.title);
+  const source = item.source || (item.type === "pdf" ? "pdf" : "glyph");
+  const cover = createPreview(item,source);
   const caption = document.createElement("div"); caption.className = "caption";
-  const title = document.createElement("strong"); title.textContent = item.title;
-  const detail = document.createElement("small");
-  detail.textContent = (item.starred ? "★ · " : "") + item.source.toUpperCase() + " · " + libraryDate.format(item.time);
-  caption.append(title,detail);
-  if ($("cards").classList.contains("single-recent")) {
-    const lines = (item.preview || "").split("\n").filter(line => line.trim() && line !== item.title);
-    const excerpt = document.createElement("span"); excerpt.className = "recent-excerpt";
-    excerpt.textContent = lines.reduce((best,line) => line.length > best.length ? line : best,"");
-    const open = document.createElement("span"); open.className = "recent-open"; open.textContent = "Открыть документ  →";
-    caption.append(excerpt,open);
+  const title = document.createElement("strong"); title.textContent = item.title; title.title = item.title;
+  const detail = document.createElement("div"); detail.className = "card-details";
+  const format = document.createElement("span"); format.className = "file-type";
+  format.dataset.type = source; format.textContent = source.toUpperCase();
+  const date = document.createElement("time");
+  const opened = new Date(item.time);
+  if (Number.isFinite(opened.valueOf())) {
+    date.dateTime = opened.toISOString();
+    date.textContent = libraryDate.format(opened);
   }
-  card.append(cover,caption); return libraryTile(item,card);
+  if (item.starred) {
+    const favorite = document.createElement("span"); favorite.className = "card-star";
+    favorite.textContent = "★"; favorite.title = "Favorite";
+    detail.append(favorite);
+  }
+  detail.append(format,date);
+  caption.append(title,detail);
+  card.append(cover,caption);
+  return libraryTile(item,card);
 }
 
 function renderCards() {
-  const headings = {all:"Рабочая область",recent:"Недавние документы",favorites:"Избранное",trash:"Корзина"};
+  const headings = {all:"Your workspace",recent:"Recent documents",favorites:"Favorites",trash:"Trash"};
   $("section-heading").textContent = headings[section];
   $("quick").hidden = section !== "all";
   $("collection-heading").hidden = section !== "all";
   closeDocumentMenu(false);
   const items = library.filter(item => Boolean(item.trashed) === (section === "trash") && (section !== "favorites" || item.starred) && item.title.toLocaleLowerCase().includes(filter))
     .sort((a,b) => b.time - a.time);
-  $("cards").classList.toggle("single-recent",items.length === 1 && section === "all" && !filter);
+  clearPreviewObservers();
   $("cards").replaceChildren();
   let offset=0;
   const more=$("more-documents");
@@ -189,8 +196,8 @@ function renderCards() {
   };
   more.onclick=()=>{const first=appendBatch();first?.focus({preventScroll:true});};
   appendBatch();
-  $("empty").textContent = items.length ? "" : filter ? "Совпадений нет." : section === "trash" ? "Корзина пуста." : section === "favorites"
-    ? "Нажмите звезду у названия документа, чтобы добавить его сюда." : "Создайте документ или откройте файл с компьютера.";
+  $("empty").textContent = items.length ? "" : filter ? "No matching documents." : section === "trash" ? "Trash is empty." : section === "favorites"
+    ? "Star a document to add it here." : "Create a document or open a file.";
   document.querySelectorAll("[data-section]").forEach(node => node.setAttribute("aria-pressed",String(node.dataset.section === section)));
 }
 async function home() {
@@ -199,7 +206,7 @@ async function home() {
   releasePdf();
   setScreen("library");
   await listDocuments(); renderCards();
-  status(database ? "Локальная библиотека" : "Локальная библиотека · резервное хранилище");
+  status(database ? "Local library" : "Local library · backup storage");
 }
 let returnToPdfCopy;
 function showDocument(meta,content,isNew) {
@@ -209,7 +216,7 @@ function showDocument(meta,content,isNew) {
   $("title").value = active.title;
   updateStar();
   if (active.type === "pdf") {
-    $("edit-pdf").textContent = returnToPdfCopy ? "Вернуться к тексту" : "Редактировать копию текста";
+    $("edit-pdf").textContent = returnToPdfCopy ? "Return to text copy" : "Make an editable text copy";
     docTabs = null; closeFind(false);
     active.bytes = content;
     pdfUrl = URL.createObjectURL(new Blob([content],{type:"application/pdf"}));
@@ -229,19 +236,18 @@ function showDocument(meta,content,isNew) {
     }
     syncToolbar();
   }
-  status(isNew ? "Документ открыт" : "Сохранено в этом браузере");
+  status(isNew ? "Document opened" : "Saved in this browser");
 }
 function fresh(title,type,source) { return {id:DocModel.uuid(), title, type, source, starred:false, revision:0}; }
 async function newDocument() {
   await saveCurrent();
-  showDocument(fresh("Новый документ","document","glyph"),emptyDocument(),true);
+  showDocument(fresh("New document","document","glyph"),emptyDocument(),true);
   await saveCurrent();
 }
 async function openRecent(meta) {
   await saveCurrent();
-  let content = memory.get(meta.id)?.content;
-  if (!content && database) content=await request(database.transaction("contents").objectStore("contents").get(meta.id));
-  if (!content) throw new Error("Копию документа не удалось найти в библиотеке");
+  let content = await libraryContent(meta.id);
+  if (!content) throw new Error("Could not find the document in the library");
   if (meta.type !== "pdf" && !content.tabs?.length && glyphImportGuides.some(g => g.blocks === content.blocks.length)) {
     content = JSON.parse(DocModel.decode.decode(await glyphCodec(9,DocModel.utf8.encode(JSON.stringify(content)))));
   }
@@ -252,24 +258,24 @@ let openRequest = 0;
 async function openFile(file) {
   if (!file) return;
   const order = ++openRequest;
-  if (file.size > 128 * 1024 * 1024) throw new Error("Максимальный размер файла — 128 МиБ");
+  if (file.size > 128 * 1024 * 1024) throw new Error("The maximum file size is 128 MiB");
   const extension = file.name.split(".").pop().toLowerCase();
-  if (!operations[extension]) throw new Error("Выберите DOCX, DOC, PDF, TXT или Glyph");
-  status("Открытие " + file.name + "…");
+  if (!operations[extension]) throw new Error("Choose DOCX, DOC, PDF, TXT or Glyph");
+  status("Opening " + file.name + "…");
   const bytes = new Uint8Array(await file.arrayBuffer());
   let content = bytes, importWarning = "";
   if (extension === "pdf") {
-    if (!DocModel.decode.decode(bytes.subarray(0,1024)).includes("%PDF-")) throw new Error("Файл не содержит заголовок PDF");
+    if (!DocModel.decode.decode(bytes.subarray(0,1024)).includes("%PDF-")) throw new Error("The file is missing a PDF header");
   } else if (extension === "docx") {
     const [model, flags] = JSON.parse(DocModel.decode.decode(await glyphCodec(10,bytes)));
     content = model;
     const structures = [
-      flags.tables && "таблицы",
-      flags.headers_footers && "колонтитулы",
-      flags.notes && "сноски",
-      flags.revisions && "история исправлений"
+      flags.tables && "tables",
+      flags.headers_footers && "headers and footers",
+      flags.notes && "footnotes",
+      flags.revisions && "tracked changes"
     ].filter(Boolean);
-    if (structures.length) importWarning = "Сохранены в исходной разметке Word: " + structures.join(", ");
+    if (structures.length) importWarning = "Retained in the original Word layout: " + structures.join(", ");
   } else {
     content = JSON.parse(DocModel.decode.decode(await glyphCodec(operations[extension],bytes)));
   }
@@ -295,7 +301,7 @@ async function exportFile(ext) {
   if (ext === "txt") { download(continuousModel(model).blocks.map(block => block.text).join("\n"),title + ".txt","text/plain;charset=UTF-8"); return; }
   const bytes = await glyphCodec(ext === "glyph" ? 6 : 7,DocModel.utf8.encode(JSON.stringify(model)));
   download(bytes,title + "." + ext,ext === "glyph" ? "application/octet-stream" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
-  status("Копия файла готова");
+  status("File copy ready");
 }
 async function editPdf() {
   const doc = active;
@@ -304,16 +310,16 @@ async function editPdf() {
     const copy = library.find(item => item.id === returnToPdfCopy.copyId && !item.trashed);
     if (copy) { await openRecent(copy); return; }
   }
-  status("Извлечение текста…");
+  status("Extracting text…");
   let bytes;
   try { bytes = await glyphCodec(4,doc.bytes.slice()); }
   catch (error) {
-    if (String(error.message).includes("no extractable text")) throw new Error("В этом PDF нет текстового слоя. Скан доступен в просмотрщике.");
+    if (String(error.message).includes("no extractable text")) throw new Error("This PDF has no text layer. Open its scanned pages in the viewer.");
     throw error;
   }
   if (active !== doc) return;
   await saveCurrent();
-  const copy = {...fresh(doc.title + " — текст","document","glyph"), pdfSourceId:doc.id};
+  const copy = {...fresh(doc.title + " — text copy","document","glyph"), pdfSourceId:doc.id};
   showDocument(copy,JSON.parse(DocModel.decode.decode(bytes)),true);
   await saveCurrent();
 }
@@ -378,11 +384,11 @@ function textInput(placeholder,value="") {
   const input = document.createElement("input"); input.placeholder = placeholder; input.setAttribute("aria-label",placeholder); input.value = value; return input;
 }
 function addLink() {
-  panel("Вставить ссылку",body => {
+  panel("Insert link",body => {
     const input = textInput("https://…");
-    body.append(input,button("Вставить",() => {
+    body.append(input,button("Insert",() => {
       const href = input.value.trim();
-      if (!DocModel.safeLink(href)) { input.setCustomValidity("Укажите https://, http:// или mailto:"); input.reportValidity(); return; }
+      if (!DocModel.safeLink(href)) { input.setCustomValidity("Enter an https, http, or mailto link"); input.reportValidity(); return; }
       $("dialog").close(); restore();
       if (getSelection().isCollapsed) {
         const link = document.createElement("a"); link.href = href; link.textContent = href;
@@ -394,49 +400,49 @@ function addLink() {
 }
 function comments() {
   restore(); const block = selectedBlocks()[0]; if (!block) return;
-  panel("Комментарии к абзацу",body => {
+  panel("Paragraph comments",body => {
     const notes = JSON.parse(block.dataset.comments || "[]");
     const store = () => { rememberEdit(); if (notes.length) block.dataset.comments = JSON.stringify(notes); else delete block.dataset.comments; changed(); };
     notes.forEach((text,index) => {
       const row = document.createElement("div"); const p = document.createElement("p"); p.textContent = text;
-      row.append(p,button("Удалить",() => { notes.splice(index,1); store(); $("dialog").close(); })); body.append(row);
+      row.append(p,button("Delete",() => { notes.splice(index,1); store(); $("dialog").close(); })); body.append(row);
     });
-    const input = textInput("Текст комментария"); input.maxLength = 1500;
-    body.append(input,button("Добавить",() => { if (input.value.trim() && notes.length < 200) { notes.push(input.value.trim()); store(); $("dialog").close(); } }));
+    const input = textInput("Comment"); input.maxLength = 1500;
+    body.append(input,button("Add",() => { if (input.value.trim() && notes.length < 200) { notes.push(input.value.trim()); store(); $("dialog").close(); } }));
   });
 }
 async function insertPicture(file) {
   if (!file) return;
-  if (!["image/png","image/jpeg"].includes(file.type) || file.size > 8 * 1024 * 1024) throw new Error("Выберите PNG или JPEG до 8 МиБ");
+  if (!["image/png","image/jpeg"].includes(file.type) || file.size > 8 * 1024 * 1024) throw new Error("Choose a PNG or JPEG up to 8 MiB");
   const reader = new FileReader();
   const src = await new Promise((resolve,reject) => { reader.onload = () => resolve(reader.result); reader.onerror = () => reject(reader.error); reader.readAsDataURL(file); });
   const img = new Image(); img.src = src; await img.decode();
-  if (img.naturalWidth * img.naturalHeight > 20000000) throw new Error("Изображение превышает 20 мегапикселей");
+  if (img.naturalWidth * img.naturalHeight > 20000000) throw new Error("The image exceeds 20 megapixels");
   img.alt = file.name; img.dataset.width = img.naturalWidth; img.dataset.height = img.naturalHeight;
   command("insertHTML",img.outerHTML);
 }
 function pictureOptions() {
   restore(); const image = selectedBlocks()[0]?.querySelector("img");
-  if (!image) { status("Поставьте курсор в абзац с изображением"); return; }
-  panel("Параметры изображения",body => {
-    const alt = textInput("Описание",image.alt), width = textInput("Ширина, пт",parseFloat(image.style.width) || "");
+  if (!image) { status("Place the cursor in the paragraph with the image"); return; }
+  panel("Image options",body => {
+    const alt = textInput("Description",image.alt), width = textInput("Width in points",parseFloat(image.style.width) || "");
     width.type = "number"; width.min = "12"; width.max = "540";
-    body.append(alt,width,button("Применить",() => {
+    body.append(alt,width,button("Apply",() => {
       rememberEdit(); image.alt = alt.value.slice(0,250); image.style.width = width.value ? Math.min(540,Math.max(12,Number(width.value))) + "pt" : "";
       changed(); $("dialog").close();
-    }),button("Удалить изображение",() => { rememberEdit(); image.remove(); changed(); $("dialog").close(); }));
+    }),button("Remove image",() => { rememberEdit(); image.remove(); changed(); $("dialog").close(); }));
   });
 }
 
 let snippets = [];
 try { snippets = JSON.parse(localStorage.getItem("glyph.snippets") || "[]"); } catch {}
 function storeSnippets(items) {
-  if (!Array.isArray(items) || items.length > 32) throw new Error("В библиотеке можно хранить до 32 фрагментов");
+  if (!Array.isArray(items) || items.length > 32) throw new Error("The library can store up to 32 snippets");
   const names = new Set();
   for (const item of items) {
     if (typeof item?.name !== "string" || !item.name.trim() || DocModel.utf8.encode(item.name).length > 120 ||
-        typeof item.text !== "string" || !item.text.trim() || DocModel.utf8.encode(item.text).length > 2048) throw new Error("Укажите название до 120 байт и текст до 2 КиБ");
-    if (names.has(item.name)) throw new Error("Название фрагмента уже используется");
+        typeof item.text !== "string" || !item.text.trim() || DocModel.utf8.encode(item.text).length > 2048) throw new Error("Use a name up to 120 bytes and text up to 2 KiB");
+    if (names.has(item.name)) throw new Error("That snippet name is already in use");
     names.add(item.name);
   }
   localStorage.setItem("glyph.snippets",JSON.stringify(items)); snippets = items;
@@ -444,20 +450,20 @@ function storeSnippets(items) {
 function textSnippets() {
   restore();
   const selection = getSelection().toString();
-  panel("Текстовые фрагменты",body => {
+  panel("Text snippets",body => {
     for (const [index,item] of snippets.entries()) {
       const row = document.createElement("div");
       row.append(button(item.name,() => { $("dialog").close(); command("insertText",item.text); }),
-        button("×",() => { storeSnippets(snippets.filter((_,idx) => idx !== index)); row.remove(); },"Удалить фрагмент"));
+        button("×",() => { storeSnippets(snippets.filter((_,idx) => idx !== index)); row.remove(); },"Remove snippet"));
       body.append(row);
     }
     if (selection) {
-      const name = textInput("Имя для выделенного текста");
-      body.append(name,button("Сохранить выделение",() => {
-        storeSnippets([...snippets,{name:name.value.trim(),text:selection}]); $("dialog").close(); status("Фрагмент сохранён");
+      const name = textInput("Name for selected text");
+      body.append(name,button("Save selection",() => {
+        storeSnippets([...snippets,{name:name.value.trim(),text:selection}]); $("dialog").close(); status("Snippet saved");
       }));
     } else {
-      const note = document.createElement("p"); note.textContent = "Для нового фрагмента выделите текст в документе."; body.append(note);
+      const note = document.createElement("p"); note.textContent = "Select text in the document to create a snippet."; body.append(note);
     }
   });
 }
@@ -478,7 +484,7 @@ function paint() {
     const css = getComputedStyle(anchor.nodeType === Node.TEXT_NODE ? anchor.parentElement : anchor);
     painted = {family:css.fontFamily.split(",")[0], size:parseFloat(css.fontSize) * .75,
       bold:document.queryCommandState("bold"), italic:document.queryCommandState("italic"), underline:document.queryCommandState("underline")};
-    status("Выделите другой текст и снова нажмите кисть");
+    status("Select other text and click the format tool again");
   } else {
     const source = painted; painted = null;
     command("fontName",source.family); pointSize(source.size);
@@ -487,24 +493,24 @@ function paint() {
 }
 function buildTools() {
   const menus = [
-    ["Файл",[["Новый документ",newDocument],["Открыть…",() => $("file").click()],["Сохранить Glyph",() => exportFile("glyph")],["Скачать Word (.docx)",() => exportFile("docx")],["Скачать текст",() => exportFile("txt")],["Печать / сохранить PDF",() => exportFile("pdf")]]],
-    ["Правка",[["Отменить",() => command("undo")],["Повторить",() => command("redo")],["Найти и заменить",findText],["Выделить всё",() => { restore(); const range = document.createRange(); range.selectNodeContents(sheet); selectRange(range); }]]],
-    ["Вид",[["Показать / скрыть линейку",() => { $("ruler").hidden = !$("ruler").hidden; }],["Показать / скрыть панель",() => { $("toolbar").hidden = !$("toolbar").hidden; }]]],
-    ["Вставка",[["Ссылка",addLink],["Таблицы и колонтитулы…",editWordLayout],["Изображение",() => $("picture-file").click()],["Комментарий",comments],["Разрыв страницы",() => changeParagraph(node => { if (node.dataset.pageBreak) delete node.dataset.pageBreak; else node.dataset.pageBreak = "true"; })]]],
-    ["Формат",[["Жирный",() => command("bold")],["Курсив",() => command("italic")],["Подчёркивание",() => command("underline")],["Зачёркивание",() => command("strikeThrough")],["Скопировать формат",paint],["Очистить форматирование",() => command("removeFormat")],["Параметры изображения",pictureOptions]]],
-    ["Инструменты",[["Поиск команд",() => commandSearch()],["Проверка орфографии",() => { sheet.spellcheck = !sheet.spellcheck; status(sheet.spellcheck ? "Проверка орфографии браузера включена" : "Проверка орфографии выключена"); }],["Количество слов",() => { updateCount(); status($("word-count").textContent); }]]],
-    ["Расширения",[["Текстовые фрагменты",textSnippets],["Импорт набора фрагментов (.json)",() => $("snippet-file").click()]]],
-    ["Справка",[["Сочетания клавиш",() => panel("Сочетания клавиш",body => {
-      const text = document.createElement("p"); text.textContent = "Ctrl+O — открыть файл\nCtrl+S — скачать Glyph\nCtrl+P — печать и PDF\nCtrl+B / I / U — оформление\nCtrl+K — ссылка\nCtrl+F — найти и заменить"; body.append(text);
+    ["File",[["New document",newDocument],["Open…",() => $("file").click()],["Save Glyph file",() => exportFile("glyph")],["Download Word (.docx)",() => exportFile("docx")],["Download text",() => exportFile("txt")],["Print or save as PDF",() => exportFile("pdf")]]],
+    ["Edit",[["Undo",() => command("undo")],["Redo",() => command("redo")],["Find and replace",findText],["Select all",() => { restore(); const range = document.createRange(); range.selectNodeContents(sheet); selectRange(range); }]]],
+    ["View",[["Toggle ruler",() => { $("ruler").hidden = !$("ruler").hidden; }],["Toggle toolbar",() => { $("toolbar").hidden = !$("toolbar").hidden; }]]],
+    ["Insert",[["Link",addLink],["Tables and page text…",editWordLayout],["Image",() => $("picture-file").click()],["Comment",comments],["Page break",() => changeParagraph(node => { if (node.dataset.pageBreak) delete node.dataset.pageBreak; else node.dataset.pageBreak = "true"; })]]],
+    ["Format",[["Bold",() => command("bold")],["Italic",() => command("italic")],["Underline",() => command("underline")],["Strikethrough",() => command("strikeThrough")],["Copy formatting",paint],["Clear formatting",() => command("removeFormat")],["Image options",pictureOptions]]],
+    ["Tools",[["Command search",() => commandSearch()],["Check spelling",() => { sheet.spellcheck = !sheet.spellcheck; status(sheet.spellcheck ? "Browser spelling is on" : "Browser spelling is off"); }],["Word count",() => { updateCount(); status($("word-count").textContent); }]]],
+    ["Extensions",[["Text snippets",textSnippets],["Import snippets (.json)",() => $("snippet-file").click()]]],
+    ["Help",[["Keyboard shortcuts",() => panel("Keyboard shortcuts",body => {
+      const text = document.createElement("p"); text.textContent = "Ctrl+O — open a file\nCtrl+S — save a Glyph file\nCtrl+P — print or save as PDF\nCtrl+B / I / U — formatting\nCtrl+K — link\nCtrl+F — find and replace"; body.append(text);
     })]]],
-    ["Поделиться",[["Скачать копию Word",() => exportFile("docx")],["Сохранить копию PDF",() => exportFile("pdf")]]]
+    ["Share",[["Download a Word copy",() => exportFile("docx")],["Save a PDF copy",() => exportFile("pdf")]]]
   ];
   function commandSearch() {
-    panel("Поиск команд",body => {
-      const input = textInput("Название команды"), options = document.createElement("div");
+    panel("Command search",body => {
+      const input = textInput("Command name"), options = document.createElement("div");
       const show = () => {
         options.replaceChildren();
-        const matches = menus.flatMap(([,entries]) => entries).filter(([label]) => label !== "Поиск команд" && label.toLocaleLowerCase().includes(input.value.trim().toLocaleLowerCase())).slice(0,8);
+        const matches = menus.flatMap(([,entries]) => entries).filter(([label]) => label !== "Command search" && label.toLocaleLowerCase().includes(input.value.trim().toLocaleLowerCase())).slice(0,8);
         for (const [label, action] of matches) options.append(button(label,() => { $("dialog").close(); return action(); }));
       };
       input.oninput = show;
@@ -531,30 +537,30 @@ function buildTools() {
     control.onchange = () => safely(() => action(control.value)); tools.append(control); return control;
   }
   function gap() { const item = document.createElement("span"); item.className = "bar-gap"; tools.append(item); }
-  tool("Отменить","↶",() => command("undo")); tool("Повторить","↷",() => command("redo"));
-  tool("Печать","⎙",() => exportFile("pdf")); tool("Копировать формат","▧",paint); gap();
-  select("zoom","Масштаб",["75","90","100","125","150","200"].map(n => [n+"%",n]),n => { $("sheet-wrap").style.zoom = n / 100; }).value = "100";
-  select("kind","Стиль абзаца",[["Обычный текст","p"],["Название","h1"],["Заголовок 1","h2"],["Заголовок 2","h3"],["Заголовок 3","h4"]],tag => command("formatBlock",tag));
-  select("font","Шрифт",["Georgia","Arial","Calibri","Times New Roman","Segoe UI","Verdana","Courier New"].map(s => [s,s]),value => command("fontName",value));
-  tool("Уменьшить размер","−",() => pointSize(Number($("size").value)-1));
+  tool("Undo","↶",() => command("undo")); tool("Redo","↷",() => command("redo"));
+  tool("Print","⎙",() => exportFile("pdf")); tool("Copy formatting","▧",paint); gap();
+  select("zoom","Zoom",["75","90","100","125","150","200"].map(n => [n+"%",n]),n => { $("sheet-wrap").style.zoom = n / 100; }).value = "100";
+  select("kind","Paragraph style",[["Body text","p"],["Title","h1"],["Heading 1","h2"],["Heading 2","h3"],["Heading 3","h4"]],tag => command("formatBlock",tag));
+  select("font","Font",["Georgia","Arial","Calibri","Times New Roman","Segoe UI","Verdana","Courier New"].map(s => [s,s]),value => command("fontName",value));
+  tool("Decrease size","−",() => pointSize(Number($("size").value)-1));
   const fontSize = document.createElement("input"); fontSize.id = "size"; fontSize.type = "number"; fontSize.min = "6"; fontSize.max = "96"; fontSize.step = ".5";
-  fontSize.setAttribute("aria-label","Размер шрифта"); fontSize.value = "13"; fontSize.onchange = () => pointSize(fontSize.value);
+  fontSize.setAttribute("aria-label","Font size"); fontSize.value = "13"; fontSize.onchange = () => pointSize(fontSize.value);
   fontSize.onkeydown = event => { if (event.key === "Enter") { event.preventDefault(); fontSize.blur(); } }; tools.append(fontSize);
-  tool("Увеличить размер","+",() => pointSize(Number($("size").value)+1)); gap();
-  tool("Жирный","B",() => command("bold"),"bold").style.fontWeight = "bold";
-  tool("Курсив","I",() => command("italic"),"italic").style.fontStyle = "italic";
-  tool("Подчёркивание","U",() => command("underline"),"underline").style.textDecoration = "underline";
+  tool("Increase size","+",() => pointSize(Number($("size").value)+1)); gap();
+  tool("Bold","B",() => command("bold"),"bold").style.fontWeight = "bold";
+  tool("Italic","I",() => command("italic"),"italic").style.fontStyle = "italic";
+  tool("Underline","U",() => command("underline"),"underline").style.textDecoration = "underline";
   function colorTool(name,label,cmd,value) {
     const wrap = document.createElement("label"), input = document.createElement("input"); wrap.title = name; wrap.append(label);
     input.type = "color"; input.value = value; input.setAttribute("aria-label",name); input.onchange = () => command(cmd,input.value);
     wrap.append(input); tools.append(wrap);
   }
-  colorTool("Цвет текста","A","foreColor","#302b37"); colorTool("Выделение цветом","▰","hiliteColor","#ffe16a");
-  tool("Вставить ссылку","↗",addLink); tool("Добавить комментарий","✎",comments); tool("Вставить изображение","▣",() => $("picture-file").click()); gap();
-  select("alignment","Выравнивание",[["По левому краю","left"],["По центру","center"],["По правому краю","right"],["По ширине","justify"]],v => changeParagraph(node => { node.style.textAlign = v; }));
-  select("lines","Межстрочный интервал",["1","1.15","1.5","2"].map(value => [value+" ↕",value]),v => changeParagraph(node => { node.style.lineHeight = String(v * 1.35); }));
-  tool("Чек-лист","☑",() => list("checklist")); tool("Маркированный список","• ≡",() => list("bullet")); tool("Нумерованный список","1. ≡",() => list("numbered"));
-  tool("Уменьшить отступ","⇤",() => adjustIndent(-18)); tool("Увеличить отступ","⇥",() => adjustIndent(18)); tool("Очистить форматирование","T×",() => command("removeFormat"));
+  colorTool("Text color","A","foreColor","#302b37"); colorTool("Highlight color","▰","hiliteColor","#ffe16a");
+  tool("Insert link","↗",addLink); tool("Add comment","✎",comments); tool("Insert image","▣",() => $("picture-file").click()); gap();
+  select("alignment","Alignment",[["Left","left"],["Center","center"],["Right","right"],["Justify","justify"]],v => changeParagraph(node => { node.style.textAlign = v; }));
+  select("lines","Line spacing",["1","1.15","1.5","2"].map(value => [value+" ↕",value]),v => changeParagraph(node => { node.style.lineHeight = String(v * 1.35); }));
+  tool("Checklist","☑",() => list("checklist")); tool("Bulleted list","• ≡",() => list("bullet")); tool("Numbered list","1. ≡",() => list("numbered"));
+  tool("Decrease indent","⇤",() => adjustIndent(-18)); tool("Increase indent","⇥",() => adjustIndent(18)); tool("Clear formatting","T×",() => command("removeFormat"));
   for (let n = 0; n <= 20; n++) { const tick = document.createElement("span"); tick.textContent = n; $("ruler").append(tick); }
   $("ruler").onmousedown = event => {
     event.preventDefault();
@@ -574,10 +580,10 @@ $("snippet-file").onchange = () => {
   const file = $("snippet-file").files[0]; $("snippet-file").value = "";
   safely(async () => {
     if (!file) return;
-    if (file.size > 131072) throw new Error("Максимальный размер набора — 128 КиБ");
+    if (file.size > 131072) throw new Error("The maximum snippet pack size is 128 KiB");
     const items = JSON.parse(await file.text());
-    if (!Array.isArray(items) || !items.length) throw new Error("Набор должен содержать массив фрагментов");
-    storeSnippets([...snippets,...items]); status("Набор фрагментов добавлен");
+    if (!Array.isArray(items) || !items.length) throw new Error("The pack must contain an array of snippets");
+    storeSnippets([...snippets,...items]); status("Snippet pack added");
   });
 };
 $("download").onclick = () => safely(() => exportFile("glyph"));
@@ -587,7 +593,7 @@ $("original-pdf").onclick = () => safely(async () => {
   await saveCurrent();
   await listDocuments();
   const source = library.find(item => item.id === copy.pdfSourceId && !item.trashed);
-  if (!source) throw new Error("Исходный PDF отсутствует в библиотеке");
+  if (!source) throw new Error("The original PDF is missing from the library");
   returnToPdfCopy = {sourceId:source.id, copyId:copy.id};
   await openRecent(source);
 });
@@ -595,7 +601,7 @@ window.addEventListener("resize",() => DocModel.schedulePages(sheet));
 document.fonts.addEventListener("loadingdone",() => DocModel.schedulePages(sheet));
 $("save-pdf").onclick = () => safely(() => exportFile("pdf"));
 $("favorite").onclick = () => { active.starred = !active.starred; updateStar(); changed(false); };
-$("title").oninput = () => { if (active) { active.title = $("title").value.trim() || "Новый документ"; document.title = active.title + " — Glyph"; changed(false); } };
+$("title").oninput = () => { if (active) { active.title = $("title").value.trim() || "New document"; document.title = active.title + " — Glyph"; changed(false); } };
 $("search").oninput = () => { filter = $("search").value.trim().toLocaleLowerCase(); renderCards(); };
 document.querySelectorAll("[data-section]").forEach(node => node.onclick = () => { section = node.dataset.section; renderCards(); });
 function applyTheme(theme) {

@@ -443,9 +443,9 @@ impl Workspace {
             .tooltip(move |_, cx| {
                 cx.new(|_| Tip {
                     text: if closed {
-                        "Развернуть раздел"
+                        "Expand section"
                     } else {
-                        "Свернуть раздел"
+                        "Collapse section"
                     }
                     .into(),
                     theme,
@@ -607,7 +607,7 @@ impl Workspace {
                             .child(icon(Icon::Plus, theme.muted))
                             .tooltip(move |_, cx| {
                                 cx.new(|_| Tip {
-                                    text: "Добавить подвкладку".into(),
+                                    text: "Add subtab".into(),
                                     theme,
                                 })
                                 .into()
@@ -622,7 +622,7 @@ impl Workspace {
                             .child(icon(Icon::Highlight, theme.accent))
                             .tooltip(move |_, cx| {
                                 cx.new(|_| Tip {
-                                    text: "Переименовать вкладку".into(),
+                                    text: "Rename tab".into(),
                                     theme,
                                 })
                                 .into()
@@ -655,7 +655,7 @@ impl Workspace {
                     .p(px(8.))
                     .text_sm()
                     .text_color(rgb(theme.muted))
-                    .child("Вкладок не найдено"),
+                    .child("No matching tabs"),
             );
         }
         div()
@@ -682,7 +682,7 @@ impl Workspace {
                         div()
                             .text_size(px(12.))
                             .font_weight(FontWeight::SEMIBOLD)
-                            .child("Вкладки в документе"),
+                            .child("Document tabs"),
                     )
                     .child(
                         command("add-document-tab", theme, false, !self.busy)
@@ -692,7 +692,7 @@ impl Workspace {
                             .child(icon(Icon::Plus, theme.accent))
                             .tooltip(move |_, cx| {
                                 cx.new(|_| Tip {
-                                    text: "Создать вкладку".into(),
+                                    text: "Add tab".into(),
                                     theme,
                                 })
                                 .into()
@@ -705,7 +705,7 @@ impl Workspace {
             .child(crate::search::text_field(
                 self.tab_filter.clone(),
                 "tab-filter",
-                "Поиск вкладок",
+                "Search tabs",
                 theme,
                 window,
                 cx,
@@ -722,7 +722,7 @@ impl Workspace {
                     .w_full()
                     .justify_start()
                     .child(icon(Icon::Search, theme.muted))
-                    .child("Поиск по документу")
+                    .child("Find in document")
                     .on_click(cx.listener(|view, _, window, cx| {
                         view.show_controls(
                             crate::controls::Menu::Find,

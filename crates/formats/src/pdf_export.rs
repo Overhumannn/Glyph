@@ -24,7 +24,7 @@ use crate::{FormatError, Pdf, image_bytes, web_link, write_export};
 const EXPORT_ERROR: FormatError = FormatError::Export("PDF");
 
 pub fn export_pdf(path: &Path, document: &Document, replace: bool) -> Result<(), FormatError> {
-    let bytes = encode(document)?;
+    let bytes = encode(document, false)?;
     write_export(path, replace, |file| {
         file.write_all(&bytes)?;
         Ok(())
@@ -32,12 +32,23 @@ pub fn export_pdf(path: &Path, document: &Document, replace: bool) -> Result<(),
 }
 
 pub fn layout_pdf(document: &Document) -> Result<Pdf, FormatError> {
-    Pdf::open(encode(document)?)
+    Pdf::open(encode(document, false)?)
 }
 
-fn encode(document: &Document) -> Result<Vec<u8>, FormatError> {
+pub fn document_preview(document: &Document) -> Result<crate::PdfPage, FormatError> {
+    let pdf = Pdf::open(encode(document, true)?)?;
+    pdf.thumbnail()
+}
+
+fn encode(document: &Document, first_page_only: bool) -> Result<Vec<u8>, FormatError> {
     document.validate()?;
-    let document = document.for_export()?;
+    let projected;
+    let document = if first_page_only {
+        document
+    } else {
+        projected = document.for_export()?;
+        projected.as_ref()
+    };
     let mut pdf = Output::new();
     let mut fonts = FontContext::new();
     let mut shaper = LayoutContext::new();
@@ -51,13 +62,43 @@ fn encode(document: &Document) -> Result<Vec<u8>, FormatError> {
     let bottom = page_size.1 - pt(setup.bottom);
     let mut y = top;
     let mut count = 0;
-    for (index, block) in document.blocks().iter().enumerate() {
+    let blocks = document.blocks();
+    let blocks = if first_page_only {
+        let end = document
+            .tabs()
+            .get(1)
+            .and_then(|tab| blocks.iter().position(|block| block.id() == tab.start))
+            .unwrap_or(blocks.len());
+        &blocks[..end]
+    } else {
+        blocks
+    };
+    let start = if first_page_only {
+        let first_content = blocks
+            .iter()
+            .position(|p| !p.text().trim().is_empty() || p.picture().is_some())
+            .unwrap_or(0);
+        blocks[..=first_content]
+            .iter()
+            .rposition(|p| p.format().page_break)
+            .unwrap_or(0)
+    } else {
+        0
+    };
+    let blocks = &blocks[start..];
+    'page: for (index, block) in blocks.iter().enumerate() {
+        if first_page_only && y >= bottom {
+            break;
+        }
         let format = block.format();
         if format.page_break && index > 0 {
+            if first_page_only {
+                break 'page;
+            }
             save_page(&mut pdf, &mut draws, page_size);
             y = top;
         } else if index > 0 {
-            let after = document.blocks()[index - 1].format().space_after;
+            let after = blocks[index - 1].format().space_after;
             y += if after.is_some() || format.space_before.is_some() {
                 pt(after.unwrap_or(0).max(format.space_before.unwrap_or(0)))
             } else if block.kind() == Kind::Body {
@@ -137,6 +178,9 @@ fn encode(document: &Document) -> Result<Vec<u8>, FormatError> {
         for (index, line) in layout.lines().enumerate() {
             let line_height = line.metrics().line_height.max(size);
             if y + line_height > bottom && y > top {
+                if first_page_only {
+                    break 'page;
+                }
                 save_page(&mut pdf, &mut draws, page_size);
                 y = top;
             }
@@ -167,6 +211,9 @@ fn encode(document: &Document) -> Result<Vec<u8>, FormatError> {
         if let Some(picture) = block.picture() {
             let (image, size) = picture_item(picture, right - pt(setup.left), bottom - top)?;
             if y + size.height() + 6. > bottom && y > top {
+                if first_page_only {
+                    break 'page;
+                }
                 save_page(&mut pdf, &mut draws, page_size);
                 y = top;
             }

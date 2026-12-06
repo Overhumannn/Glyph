@@ -248,7 +248,7 @@ impl TabbedEditor {
         if doc.tabs.is_empty() {
             let tab = EditingTab {
                 id: Uuid::new_v4(),
-                name: "Вкладка 1".into(),
+                name: "Tab 1".into(),
                 depth: 0,
                 editor,
             };
@@ -408,7 +408,7 @@ impl TabbedEditor {
     fn insert_tab(&mut self, index: usize, depth: u8) {
         let mut number = self.tabs.len() + 1;
         let name = loop {
-            let name = format!("Вкладка {number}");
+            let name = format!("Tab {number}");
             if !self.tabs.iter().any(|tab| tab.name == name) {
                 break name;
             }

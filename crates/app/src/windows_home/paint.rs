@@ -1,6 +1,9 @@
 //! The library uses ordinary GDI while no editor or GPU device is needed.
 use super::{Home, Target, wide};
-use crate::{library::Section, theme::Appearance};
+use crate::{
+    library::{CARD_GAP, CARD_MAX, PREVIEW_HEIGHT, Section, Thumbnail, grid_columns},
+    theme::Appearance,
+};
 use std::{collections::HashMap, ptr::null_mut};
 use windows_sys::Win32::{
     Foundation::RECT,
@@ -75,6 +78,43 @@ struct Canvas<'a> {
     fonts: &'a mut Fonts,
 }
 impl Canvas<'_> {
+    fn raster(&self, paper: Area, thumbnail: &Thumbnail) {
+        let Some(bits) = thumbnail.pixels() else {
+            return;
+        };
+        let info = BITMAPINFO {
+            bmiHeader: BITMAPINFOHEADER {
+                biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+                biWidth: thumbnail.width as i32,
+                biHeight: -(thumbnail.height as i32),
+                biPlanes: 1,
+                biBitCount: 32,
+                biCompression: BI_RGB,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        unsafe {
+            let mode = SetStretchBltMode(self.dc, HALFTONE);
+            SetBrushOrgEx(self.dc, 0, 0, null_mut());
+            StretchDIBits(
+                self.dc,
+                paper.x,
+                paper.y,
+                paper.w,
+                paper.h,
+                0,
+                0,
+                thumbnail.width as i32,
+                thumbnail.height as i32,
+                bits.as_ptr().cast(),
+                &info,
+                DIB_RGB_COLORS,
+                SRCCOPY,
+            );
+            SetStretchBltMode(self.dc, mode);
+        }
+    }
     fn box_(&self, a: Area, fill: u32, line: u32, r: i32) {
         unsafe {
             SelectObject(self.dc, GetStockObject(DC_BRUSH));
@@ -207,21 +247,15 @@ impl Home {
         let x = rail + ((width - rail - body_width) / 2).max(12);
         let has_quick = self.section == Section::Home && self.query.trim().is_empty();
         let header_y = if has_quick { 276 } else { 150 };
-        let featured =
-            has_quick && visible.len() == 1 && body_width >= 680 && !self.library.data.list_view;
-        let columns = if self.library.data.list_view || featured {
+        let columns = if self.library.data.list_view {
             1
-        } else if body_width < 680 {
-            2
         } else {
-            3
+            grid_columns(body_width)
         };
         let row_height = if self.library.data.list_view {
-            56
-        } else if featured {
-            216
+            62
         } else {
-            268
+            PREVIEW_HEIGHT + 68
         };
         let rows = visible.len().div_ceil(columns as usize) as i32;
         self.scroll_max = (header_y + 48 + rows * row_height + 22 - (height - 30)).max(0);
@@ -334,15 +368,19 @@ impl Home {
             );
             self.targets.push((sample, Target::Sample));
         }
-        let card_width = (body_width - 13 * (columns - 1)) / columns;
+        let card_width = if self.library.data.list_view {
+            body_width
+        } else {
+            ((body_width - CARD_GAP * (columns - 1)) / columns).min(CARD_MAX)
+        };
         for (i, entry) in visible.into_iter().enumerate() {
             let col = i as i32 % columns;
             let row = i as i32 / columns;
             let a = Area::new(
-                x + col * (card_width + 13),
+                x + col * (card_width + CARD_GAP),
                 header_y + 43 + row * row_height - scroll,
                 card_width,
-                row_height - 12,
+                row_height - CARD_GAP,
             );
             if a.y + a.h <= 61 || a.y >= height - 30 {
                 continue;
@@ -353,114 +391,105 @@ impl Home {
             let footer = if self.library.data.list_view {
                 a.y
             } else {
-                let cover = if featured {
-                    Area::new(a.x + 1, a.y + 1, a.w / 3, a.h - 2)
-                } else {
-                    Area::new(a.x + 1, a.y + 1, a.w - 2, a.h - 54)
-                };
+                let cover = Area::new(a.x + 1, a.y + 1, a.w - 2, PREVIEW_HEIGHT);
                 c.box_(cover, t.cover, t.cover, 6);
-                let paper = Area::new(
-                    cover.x + (cover.w - (cover.w - 20).min(152)) / 2,
-                    cover.y + 14,
-                    (cover.w - 20).min(152),
-                    173,
-                );
-                c.box_(paper, 0xfffdfa, 0xe5dfeb, 3);
                 let preview = self
                     .library
                     .previews
                     .get(&entry.path)
                     .and_then(Option::as_ref);
-                let title = preview
-                    .map(|p| p.title.as_str())
-                    .filter(|t| !t.is_empty())
-                    .map(str::to_owned)
-                    .unwrap_or_else(|| entry.title());
-                c.label(
-                    &title,
-                    Area::new(paper.x + 10, paper.y + 10, paper.w - 20, 19),
-                    10,
-                    true,
-                    0x25222d,
-                    DT_LEFT,
-                );
-                if let Some(p) = preview {
-                    let text = p.paragraphs.join("\n");
+                let thumbnail = preview
+                    .and_then(|p| p.thumbnail.as_ref())
+                    .filter(|p| p.pixels().is_some());
+                let paper_width = cover.w - 22;
+                let paper_height = thumbnail.map_or(paper_width * 141 / 100, |p| {
+                    (i64::from(paper_width) * i64::from(p.height) / i64::from(p.width)) as i32
+                });
+                let paper = Area::new(cover.x + 11, cover.y + 11, paper_width, paper_height);
+                let frame = unsafe { SaveDC(dc) };
+                unsafe {
+                    IntersectClipRect(dc, cover.x, cover.y, cover.x + cover.w, cover.y + cover.h);
+                }
+                c.box_(paper, 0xfffdfa, 0xe5dfeb, 3);
+                if let Some(thumbnail) = thumbnail {
+                    c.raster(paper, thumbnail);
+                } else if let Some(preview) = preview {
+                    let mut top = paper.y + 17;
+                    if !preview.title.is_empty() {
+                        c.label(
+                            &preview.title,
+                            Area::new(paper.x + 17, top, paper.w - 34, 18),
+                            11,
+                            true,
+                            0x302b39,
+                            DT_LEFT,
+                        );
+                        top += 20;
+                    }
+                    let text = preview.paragraphs.join("\n\n");
                     c.text(
                         &text,
-                        Area::new(paper.x + 10, paper.y + 38, paper.w - 20, paper.h - 45),
+                        Area::new(
+                            paper.x + 17,
+                            top,
+                            paper.w - 34,
+                            paper.y + paper.h - top - 14,
+                        ),
                         8,
                         false,
-                        0x3c3944,
+                        0x403a46,
                         DT_LEFT | DT_WORDBREAK | DT_EDITCONTROL,
                     );
-                }
-                if featured {
-                    let left = cover.x + cover.w + 26;
-                    let available = a.x + a.w - left - 22;
-                    c.label(
-                        &format!("{}  ·  {}", entry.format_label(), entry.opened_label()),
-                        Area::new(left, a.y + 19, available - 58, 22),
-                        12,
-                        true,
-                        t.accent,
-                        DT_LEFT,
-                    );
-                    c.label(
-                        &entry.title(),
-                        Area::new(left, a.y + 47, available, 34),
-                        24,
-                        true,
-                        t.ink,
-                        DT_LEFT,
-                    );
-                    if let Some(line) = preview.and_then(|p| p.excerpt_line()) {
-                        c.text(
-                            line,
-                            Area::new(left, a.y + 89, available, 48),
-                            14,
-                            false,
-                            t.muted,
-                            DT_LEFT | DT_WORDBREAK | DT_END_ELLIPSIS,
-                        );
-                    }
-                    let open = Area::new(left, a.y + a.h - 48, 150, 32);
-                    c.box_(open, t.tint, t.tint, 7);
-                    c.label("Open document  →", open, 13, true, t.accent, DT_CENTER);
-                    a.y + 12
                 } else {
-                    cover.y + cover.h
+                    c.label(
+                        &entry.format_label(),
+                        Area::new(paper.x + 15, paper.y + 15, 66, 24),
+                        10,
+                        true,
+                        t.accent_fill,
+                        DT_LEFT,
+                    );
                 }
+                unsafe {
+                    RestoreDC(dc, frame);
+                }
+                cover.y + cover.h
             };
-            if !featured {
-                c.label(
-                    &entry.title(),
-                    Area::new(a.x + 12, footer + 3, a.w - 86, 23),
-                    14,
-                    true,
-                    t.ink,
-                    DT_LEFT,
-                );
-                c.label(
-                    &entry.opened_label(),
-                    Area::new(a.x + 12, footer + 25, a.w - 86, 18),
-                    11,
-                    false,
-                    t.muted,
-                    DT_LEFT,
-                );
-            }
-            let star = Area::new(a.x + a.w - 72, footer + 6, 31, 32);
-            let more = Area::new(a.x + a.w - 39, footer + 6, 32, 32);
+            let list = self.library.data.list_view;
+            let title_inset = if list { 76 } else { 22 };
+            let label = entry.format_label();
+            c.label(
+                &entry.title(),
+                Area::new(a.x + 11, footer + 3, a.w - title_inset, 24),
+                14,
+                true,
+                t.ink,
+                DT_LEFT,
+            );
+            let chip_width = if label.len() > 4 { 46 } else { 36 };
+            let chip = Area::new(a.x + 11, footer + 27, chip_width, 17);
+            c.box_(chip, t.tint, t.tint, 3);
+            c.label(&label, chip, 9, true, t.accent, DT_CENTER);
+            c.label(
+                &entry.opened_label(),
+                Area::new(chip.x + chip.w + 7, footer + 26, a.w - chip.w - 78, 20),
+                10,
+                false,
+                t.muted,
+                DT_LEFT,
+            );
+            let actions_top = footer + if list { 8 } else { 23 };
+            let star = Area::new(a.x + a.w - 62, actions_top, 26, 27);
+            let more = Area::new(a.x + a.w - 33, actions_top, 26, 27);
             c.label(
                 if entry.starred { "★" } else { "☆" },
                 star,
-                19,
+                17,
                 false,
                 if entry.starred { t.accent } else { t.muted },
                 DT_CENTER,
             );
-            c.label("⋯", more, 20, true, t.muted, DT_CENTER);
+            c.label("⋯", more, 19, true, t.muted, DT_CENTER);
             self.targets.push((star, Target::Star(entry.path.clone())));
             self.targets.push((more, Target::More(entry.path.clone())));
         }

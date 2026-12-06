@@ -87,8 +87,8 @@ impl Menu {
             Self::Lists => "Lists",
             Self::Image => "Image options",
             Self::Search => "Search commands",
-            Self::Find => "Поиск по документу",
-            Self::RenameTab => "Переименовать вкладку",
+            Self::Find => "Find in document",
+            Self::RenameTab => "Rename tab",
             Self::Link => "Link",
             Self::Comment => "Comments",
             Self::AltText => "Image description",
@@ -1087,15 +1087,15 @@ impl Workspace {
             }
             Menu::RenameTab => {
                 panel = panel
-                    .child(field("tab-name", "Название вкладки"))
-                    .child(self.confirm_field("Сохранить название", menu, theme, cx));
+                    .child(field("tab-name", "Tab name"))
+                    .child(self.confirm_field("Save tab name", menu, theme, cx));
             }
             Menu::Find => {
                 let query = self.controls.field.read(cx).text();
                 let hits = self.document_matches(query);
-                panel = panel.child(field("find-query", "Найти текст")).child(
+                panel = panel.child(field("find-query", "Find text")).child(
                     div().flex().gap(px(4.)).children(
-                        [(false, "Все вкладки"), (true, "Текущая вкладка")]
+                        [(false, "All tabs"), (true, "Current tab")]
                             .into_iter()
                             .map(|(current, label)| {
                                 command(
@@ -1120,16 +1120,16 @@ impl Workspace {
                             && h.selection == self.editor.selection()
                     });
                     let message = if hits.is_empty() {
-                        "Совпадений нет".into()
+                        "No matches".into()
                     } else if let Some(i) = current {
                         format!(
-                            "{} из {} · {}",
+                            "{} of {} · {}",
                             i + 1,
                             hits.len(),
                             self.editor.tab_name(hits[i].tab)
                         )
                     } else {
-                        format!("Совпадений: {}", hits.len())
+                        format!("Matches: {}", hits.len())
                     };
                     panel = panel.child(
                         div()
@@ -1144,12 +1144,12 @@ impl Workspace {
                         .gap(px(5.))
                         .child(
                             command("find-prev", theme, false, !hits.is_empty())
-                                .child("↑ Назад")
+                                .child("↑ Previous")
                                 .on_click(cx.listener(|v, _, w, cx| v.step_match(true, w, cx))),
                         )
                         .child(
                             command("find-next", theme, true, !hits.is_empty())
-                                .child("↓ Далее")
+                                .child("↓ Next")
                                 .on_click(cx.listener(|v, _, w, cx| v.step_match(false, w, cx))),
                         ),
                 );
@@ -1176,7 +1176,7 @@ impl Workspace {
                     .child(text_field(
                         self.controls.replacement.clone(),
                         "replace-query",
-                        "Заменить на",
+                        "Replace with",
                         theme,
                         window,
                         cx,
@@ -1187,14 +1187,14 @@ impl Workspace {
                             .gap(px(5.))
                             .child(
                                 command("replace-one", theme, false, !hits.is_empty())
-                                    .child("Заменить")
+                                    .child("Replace")
                                     .on_click(
                                         cx.listener(|v, _, w, cx| v.replace_found(false, w, cx)),
                                     ),
                             )
                             .child(
                                 command("replace-all", theme, false, !hits.is_empty())
-                                    .child("Заменить все")
+                                    .child("Replace all")
                                     .on_click(
                                         cx.listener(|v, _, w, cx| v.replace_found(true, w, cx)),
                                     ),
@@ -1750,8 +1750,7 @@ impl Workspace {
             }
             Menu::RenameTab => {
                 if !self.editor.rename_active(&value) {
-                    self.status =
-                        Some(("Введите название длиной от 1 до 120 символов".into(), true));
+                    self.status = Some(("Use a name from 1 to 120 characters".into(), true));
                     cx.notify();
                     return;
                 }
@@ -1900,7 +1899,7 @@ impl Workspace {
         if all {
             self.editor.replace_matches(&hits, &replacement);
             self.refresh_editor(cx);
-            self.status = Some((format!("Заменено: {}", hits.len()), false));
+            self.status = Some((format!("Replaced: {}", hits.len()), false));
         } else {
             if !hits.iter().any(|hit| {
                 hit.tab == self.editor.active_index() && hit.selection == self.editor.selection()

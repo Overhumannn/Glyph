@@ -57,8 +57,9 @@ struct Assets;
 
 impl AssetSource for Assets {
     fn load(&self, path: &str) -> gpui::Result<Option<Cow<'static, [u8]>>> {
-        Ok((path == LOGO)
-            .then(|| Cow::Borrowed(include_bytes!("../assets/glyph-mark.png").as_slice())))
+        Ok((path == LOGO).then(|| {
+            Cow::Borrowed(include_bytes!("../../../assets/branding/glyph-mark.png").as_slice())
+        }))
     }
 
     fn list(&self, path: &str) -> gpui::Result<Vec<SharedString>> {

@@ -1,13 +1,16 @@
-# Изменения
+# Changelog
 
-## 0.1.0 · первый открытый выпуск
+## Unreleased
 
-- Настольный и веб-клиент получили панель таблиц и колонтитулов. Буквальный поиск и замена выполняются в общем Rust-ядре.
+- Larger library cards with first-page previews and clear format labels.
+- English desktop and web interface, installation guides, and synthetic demonstration assets.
 
-- Исходный Word-пакет сохраняется вместе с рабочим документом Glyph v6. Поддерживаемые правки не удаляют структуру таблиц, колонтитулы и остальные части OOXML.
-- Добавлено восстановление настольного черновика после аварийного завершения и резервное сохранение при отказе базы браузера.
-- Отмена замены выделения идентичным текстом восстанавливает исходное выделение. Ошибка записи отметки о закрытии черновика оставляет возможность повторного сохранения.
-- Ускорены открытие файлов и загрузка веб-кодека. Библиотека Web выводит документы порциями и ищет по полному индексу.
-- Подготовлены генераторы пакетов, SBOM, лицензионных уведомлений, контрольных сумм и проверка приватности.
+## v0.1.0
 
-[Метрики](PERFORMANCE_REPORT.md) · [Решение о публичном выпуске](RELEASE_READINESS.md)
+- Source-backed Word editing with Glyph v6 snapshots and safe DOCX export.
+- Basic tables, plain headers and footers, common Rust search and replacement, and PDF viewing.
+- Desktop recovery checkpoints and browser backup storage.
+- Undo for selection-only text replacements and retryable recovery retirement.
+- Windows, Ubuntu, and offline browser packages, plus notices, checksums, and SBOMs.
+
+[Release notes](docs/engineering/release-notes.md) · [Measurements](docs/engineering/performance-report.md)

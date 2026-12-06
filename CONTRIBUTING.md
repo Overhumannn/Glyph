@@ -1,6 +1,6 @@
-# Участие в разработке
+# Contributing to Glyph
 
-Для локальной сборки используйте Rust 1.96 и системные зависимости платформы из README. Форматы и хранение находятся в отдельных пакетах Cargo. Исправления, влияющие на сохранение, должны включать регрессионный тест и синтетические данные, которые можно распространять под лицензией проекта.
+Build Glyph with Rust 1.96 and the platform dependencies in the [developer guide](docs/development/build-from-source.md). Format or persistence changes should include an isolated regression using synthetic files that the project can distribute.
 
 ~~~sh
 cargo fmt --all -- --check
@@ -8,4 +8,4 @@ cargo clippy --workspace --locked --all-targets --all-features --release -- -D w
 cargo test --workspace --locked --release
 ~~~
 
-Для бага редактора укажите платформу, последовательность действий и ожидаемое поведение. Сложный документ можно заменить минимальной синтетической копией. Для правок Word полезно указать конкретные части OOXML и страницы, изменившиеся после экспорта. [Совместимость](FORMAT_COMPATIBILITY.md)
+When reporting an editor issue, include the platform, steps, and expected result. For Word layout, identify the relevant OOXML parts or changed pages if available. Use a minimal synthetic reproduction. [File compatibility](docs/compatibility/file-formats.md)

@@ -16,6 +16,7 @@ base64 = "0.22"
 cfb = "0.17"
 encoding_rs = "0.8"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+hayro = { version = "0.9", features = ["embed-fonts"] }
 hayro-cmap = { version = "0.1.1", default-features = false }
 hayro-interpret = "0.9"
 hayro-syntax = { version = "0.9", default-features = false, features = ["std"] }
@@ -24,6 +25,5 @@ tempfile = "3.27"
 zip = { version = "9.9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
-hayro = { version = "0.9", features = ["embed-fonts"] }
 krilla = "0.8.2"
 parley = "0.14"

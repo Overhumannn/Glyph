@@ -6,20 +6,20 @@ try { listView = localStorage.getItem("glyph.libraryList") === "1"; } catch {}
 function setListView() {
   document.getElementById("cards").classList.toggle("list",listView);
   const control = document.getElementById("list-view");
-  control.textContent = listView ? "Сетка" : "Список";
-  control.setAttribute("aria-label",listView ? "Показать сеткой" : "Показать списком");
+  control.textContent = listView ? "Grid" : "List";
+  control.setAttribute("aria-label",listView ? "Grid view" : "List view");
   control.setAttribute("aria-pressed",String(listView));
 }
 setListView();
 document.getElementById("list-view").onclick = () => {
-  listView = !listView; setListView();
+  listView = !listView; setListView(); renderCards();
   try { localStorage.setItem("glyph.libraryList",listView ? "1" : "0"); } catch {}
 };
 
 function libraryTile(item,card) {
   const tile = document.createElement("article");
   tile.className = "doc-tile"; tile.dataset.id = item.id;
-  const more = button("⋯",() => showDocumentMenu(item,more),"Действия с документом «" + item.title + "»");
+  const more = button("⋯",() => showDocumentMenu(item,more),"Actions for “" + item.title + "”");
   more.className = "doc-more"; more.setAttribute("aria-haspopup","menu");
   tile.oncontextmenu = event => {
     event.preventDefault(); showDocumentMenu(item,more,event.clientX,event.clientY);
@@ -52,13 +52,13 @@ async function readLibraryCopy(id) {
     const [meta,content] = await Promise.all([request(tx.objectStore("library").get(id)),request(tx.objectStore("contents").get(id))]);
     if (meta && !meta.trashed && content) return {meta,content};
   }
-  throw new Error("Документ больше не доступен. Обновите библиотеку.");
+  throw new Error("The document is unavailable. Refresh the library.");
 }
 
 async function changeLibraryItem(id,change) {
   if (!database || memory.has(id)) {
     const entry = memory.get(id);
-    if (!entry) throw new Error("Документ уже удалён");
+    if (!entry) throw new Error("The document was already deleted");
     const next = change({...entry.meta});
     if (next) {
       next.revision=(entry.meta.revision || 0)+1;
@@ -72,7 +72,7 @@ async function changeLibraryItem(id,change) {
       const lookup = index.get(id);
       let failure;
       lookup.onsuccess = () => {
-        if (!lookup.result) { failure = new Error("Документ уже удалён"); tx.abort(); return; }
+        if (!lookup.result) { failure = new Error("The document was already deleted"); tx.abort(); return; }
         try {
           const next = change({...lookup.result});
           if (next) { next.revision = (lookup.result.revision || 0) + 1; index.put(next); }
@@ -80,43 +80,43 @@ async function changeLibraryItem(id,change) {
         } catch (error) { failure=error; tx.abort(); }
       };
       tx.oncomplete = resolve;
-      tx.onabort = () => reject(failure || tx.error || new Error("Не удалось изменить документ"));
+      tx.onabort = () => reject(failure || tx.error || new Error("Could not update the document"));
     });
   }
   await listDocuments(); renderCards();
 }
 
 function renameLibraryItem(item) {
-  panel("Переименовать документ",body => {
-    const input = textInput("Новое название",item.title); input.maxLength = 150;
+  panel("Rename document",body => {
+    const input = textInput("New title",item.title); input.maxLength = 150;
     const apply = async () => {
       if (!input.value.trim()) {input.focus(); return;}
       await changeLibraryItem(item.id,meta => ({...meta,title:input.value.trim()}));
-      $("dialog").close(); status("Название изменено");
+      $("dialog").close(); status("Title updated");
     };
     input.onkeydown = event => { if (event.key === "Enter") { event.preventDefault(); safely(apply); } };
-    body.append(input,button("Сохранить",apply)); input.focus(); input.select();
+    body.append(input,button("Save",apply)); input.focus(); input.select();
   });
 }
 
 async function duplicateLibraryItem(item) {
   const {meta,content}=await readLibraryCopy(item.id);
-  const copy={...meta,id:DocModel.uuid(),title:meta.title+" (копия)",starred:false,revision:0,time:Date.now()};
+  const copy={...meta,id:DocModel.uuid(),title:meta.title+" (copy)",starred:false,revision:0,time:Date.now()};
   await storeDocument(copy,copy,content);
-  await listDocuments(); renderCards(); status("Копия создана");
+  await listDocuments(); renderCards(); status("Copy created");
 }
 
 function removeLibraryItem(item) {
   const permanent = Boolean(item.trashed);
-  panel(permanent ? "Удалить из этого браузера навсегда?" : "Переместить в корзину Glyph?",body => {
+  panel(permanent ? "Delete permanently from this browser?" : "Move to Glyph Trash?",body => {
     const label = document.createElement("p"); label.textContent = item.title;
-    const cancel=button("Отмена",() => $("dialog").close());
-    body.append(label,cancel,button(permanent ? "Удалить навсегда" : "В корзину",async () => {
+    const cancel=button("Cancel",() => $("dialog").close());
+    body.append(label,cancel,button(permanent ? "Delete permanently" : "Move to Trash",async () => {
       await changeLibraryItem(item.id,meta => {
-        if (permanent && !meta.trashed) throw new Error("Документ уже восстановлен");
+        if (permanent && !meta.trashed) throw new Error("The document was already restored");
         return permanent ? null : {...meta,trashed:Date.now()};
       });
-      $("dialog").close(); status(permanent ? "Копия удалена из браузера" : "Документ в корзине Glyph");
+      $("dialog").close(); status(permanent ? "Copy deleted from this browser" : "Document moved to Glyph Trash");
     }));
     cancel.focus();
   });
@@ -129,14 +129,14 @@ async function shareLibraryItem(item) {
   const name=meta.title.replace(/[<>:"/\\|?*\u0000-\u001f]/g,"_") + (pdf?".pdf":".docx");
   const type=pdf?"application/pdf":"application/vnd.openxmlformats-officedocument.wordprocessingml.document";
   const file=new File([bytes],name,{type});
-  panel("Отправить документ",body => {
+  panel("Share document",body => {
     const filename=document.createElement("p"); filename.textContent=file.name; body.append(filename);
     const payload={files:[file]};
-    if (navigator.canShare?.(payload)) body.append(button("Выбрать получателя…",async () => {
+    if (navigator.canShare?.(payload)) body.append(button("Choose a recipient…",async () => {
       try { await navigator.share(payload); $("dialog").close(); }
-      catch(error) { if(error.name!=="AbortError") status("Выберите «Скачать копию» для отправки файла",true); }
+      catch(error) { if(error.name!=="AbortError") status("Choose Download copy to share the file",true); }
     }));
-    body.append(button("Скачать копию",() => {download(file,file.name,file.type);$("dialog").close();status("Копия для отправки скачана");}));
+    body.append(button("Download copy",() => {download(file,file.name,file.type);$("dialog").close();status("Copy downloaded");}));
   });
 }
 
@@ -144,13 +144,13 @@ function showDocumentMenu(item,trigger,x,y) {
   closeDocumentMenu(false); menuTrigger=trigger; trigger.setAttribute("aria-expanded","true");
   const menu=$("document-menu"); menu.replaceChildren();
   const actions=item.trashed ? [
-    ["Восстановить",() => changeLibraryItem(item.id,meta => {delete meta.trashed; return meta;})],
-    ["Удалить навсегда…",() => removeLibraryItem(item)]
+    ["Restore",() => changeLibraryItem(item.id,meta => {delete meta.trashed; return meta;})],
+    ["Delete permanently…",() => removeLibraryItem(item)]
   ] : [
-    ["Открыть",() => openRecent(item)],["Отправить…",() => shareLibraryItem(item)],
-    ["Создать копию",() => duplicateLibraryItem(item)],["Переименовать…",() => renameLibraryItem(item)],
-    [item.starred ? "Убрать из избранного" : "В избранное",() => changeLibraryItem(item.id,meta => ({...meta,starred:!meta.starred}))],
-    ["В корзину…",() => removeLibraryItem(item)]
+    ["Open",() => openRecent(item)],["Share…",() => shareLibraryItem(item)],
+    ["Make a copy",() => duplicateLibraryItem(item)],["Rename…",() => renameLibraryItem(item)],
+    [item.starred ? "Remove from favorites" : "Add to favorites",() => changeLibraryItem(item.id,meta => ({...meta,starred:!meta.starred}))],
+    ["Move to Trash…",() => removeLibraryItem(item)]
   ];
   for(const [name,run] of actions) {
     const row=button(name,() => {closeDocumentMenu(); return run();}); row.setAttribute("role","menuitem"); menu.append(row);
