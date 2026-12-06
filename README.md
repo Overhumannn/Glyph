@@ -1,4 +1,9 @@
-<p align="center"><img src="assets/branding/glyph-mark.png" width="88" height="88" alt="Glyph logo"></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/branding/glyph-readme-dark.png">
+    <img src="assets/branding/glyph-readme-light.png" width="216" height="216" alt="Glyph logo">
+  </picture>
+</p>
 <h1 align="center">Glyph</h1>
 <p align="center"><strong>Documents at native speed.</strong></p>
 <p align="center">A fast, open-source, local-first document editor built with Rust.</p>
