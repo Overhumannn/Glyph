@@ -131,7 +131,11 @@ mod tests {
             set_attachment(&package, &item)?;
             let selected = package.GetView()?.GetStorageItemsAsync()?.get()?;
             assert_eq!(selected.Size()?, 1);
-            assert_eq!(selected.GetAt(0)?.Path()?.to_os_string(), path.as_os_str());
+            let shared_path = selected.GetAt(0)?.Path()?.to_os_string();
+            assert_eq!(
+                std::fs::canonicalize(shared_path).unwrap(),
+                std::fs::canonicalize(&path).unwrap()
+            );
             Ok(())
         })();
         unsafe {

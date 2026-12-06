@@ -46,49 +46,55 @@ function closeDocumentMenu(restore=true) {
 }
 
 async function readLibraryCopy(id) {
-  if (!database || memory.has(id)) {
-    const entry = memory.get(id);
-    if (entry && !entry.meta.trashed) return entry;
-  } else {
+  const temporary = volatileDrafts.has(id);
+  const entry = temporary ? memory.get(id) : readRecoveryEntry(id);
+  if (entry && !entry.meta.trashed) return {...entry,store:temporary ? "memory" : "recovery"};
+  if (!entry && database) {
     const tx = database.transaction(["library","contents"]);
     const [meta,content] = await Promise.all([request(tx.objectStore("library").get(id)),request(tx.objectStore("contents").get(id))]);
-    if (meta && !meta.trashed && content) return {meta,content};
+    if (meta && !meta.trashed && content) return {meta,content,store:"database"};
   }
   throw new Error("The document is unavailable. Refresh the library.");
 }
 
-async function changeLibraryItem(id,change,{keepRevision=false}={}) {
-  if (!database || memory.has(id)) {
+async function persistLibraryMetadata(id,change) {
+  if (volatileDrafts.has(id)) {
     const entry = memory.get(id);
-    if (!entry) throw new Error("The document was already deleted");
-    const next = change({...entry.meta});
-    if (next) {
-      if (!keepRevision) next.revision=(entry.meta.revision || 0)+1;
-      if (writeRecovery(next,entry.content)) volatileDrafts.delete(id); else volatileDrafts.add(id);
-      entry.meta=next;
-    } else { removeRecovery(id); memory.delete(id); volatileDrafts.delete(id); }
-  } else {
-    await new Promise((resolve,reject) => {
-      const tx = database.transaction(["library","contents"],"readwrite");
-      const index = tx.objectStore("library");
-      const lookup = index.get(id);
-      let failure;
-      lookup.onsuccess = () => {
-        if (!lookup.result) { failure = new Error("The document was already deleted"); tx.abort(); return; }
-        try {
-          const next = change({...lookup.result});
-          if (next) {
-            if (!keepRevision) next.revision = (lookup.result.revision || 0) + 1;
-            index.put(next);
-          }
-          else { index.delete(id); tx.objectStore("contents").delete(id); }
-        } catch (error) { failure=error; tx.abort(); }
-      };
-      tx.oncomplete = resolve;
-      tx.onabort = () => reject(failure || tx.error || new Error("Could not update the document"));
-    });
+    const meta = change({...entry.meta});
+    if (meta) entry.meta=meta;
+    else { memory.delete(id); volatileDrafts.delete(id); }
+    return {meta,store:"memory"};
   }
-  await listDocuments(); renderCards();
+  if (!database || readRecoveryEntry(id)) {
+    const meta = await changeRecoveryMetadata(id,change);
+    return {meta,store:"recovery"};
+  }
+  return new Promise((resolve,reject) => {
+    const tx = database.transaction(["library","contents"],"readwrite");
+    const index = tx.objectStore("library");
+    const lookup = index.get(id);
+    let failure, meta;
+    lookup.onsuccess = () => {
+      if (!lookup.result) { failure = new Error("The document was already deleted"); tx.abort(); return; }
+      try {
+        meta = change({...lookup.result});
+        if (meta) index.put(meta);
+        else { index.delete(id); tx.objectStore("contents").delete(id); }
+      } catch (error) { failure=error; tx.abort(); }
+    };
+    tx.oncomplete = () => resolve({meta,store:"database"});
+    tx.onabort = () => reject(failure || tx.error || new Error("Could not update the document"));
+  });
+}
+
+async function changeLibraryItem(id,change,message) {
+  try {
+    const {meta,store} = await persistLibraryMetadata(id,change);
+    if (meta && store==="memory") status(memoryWarning,true);
+    else status(message);
+  } finally {
+    await refreshLibrary();
+  }
 }
 
 function renameLibraryItem(item) {
@@ -96,8 +102,8 @@ function renameLibraryItem(item) {
     const input = textInput("New title",item.title); input.maxLength = 150;
     const apply = async () => {
       if (!input.value.trim()) {input.focus(); return;}
-      await changeLibraryItem(item.id,meta => ({...meta,title:input.value.trim()}));
-      $("dialog").close(); status("Title updated");
+      await changeLibraryItem(item.id,meta => ({...meta,title:input.value.trim()}),"Title updated");
+      $("dialog").close();
     };
     input.onkeydown = event => { if (event.key === "Enter") { event.preventDefault(); safely(apply); } };
     body.append(input,button("Save",apply)); input.focus(); input.select();
@@ -106,9 +112,11 @@ function renameLibraryItem(item) {
 
 async function duplicateLibraryItem(item) {
   const {meta,content}=await readLibraryCopy(item.id);
-  const copy={...meta,id:DocModel.uuid(),title:meta.title+" (copy)",starred:false,hidden:false,revision:0,time:Date.now()};
-  await storeDocument(copy,copy,content);
-  await listDocuments(); renderCards(); status("Copy created");
+  const copy={...meta,id:DocModel.uuid(),title:meta.title+" (copy)",starred:false,hidden:false,emergency:false,revision:0,time:Date.now()};
+  const {store}=await storeDocument(copy,copy,content);
+  await refreshLibrary();
+  if (store==="memory") status(memoryWarning,true);
+  else status("Copy created");
 }
 
 function removeLibraryItem(item) {
@@ -120,8 +128,8 @@ function removeLibraryItem(item) {
       await changeLibraryItem(item.id,meta => {
         if (permanent && !meta.trashed) throw new Error("The document was already restored");
         return permanent ? null : {...meta,trashed:Date.now()};
-      });
-      $("dialog").close(); status(permanent ? "Copy deleted from this browser" : "Document moved to Glyph Trash");
+      },permanent ? "Copy deleted from this browser" : "Document moved to Glyph Trash");
+      $("dialog").close();
     }));
     cancel.focus();
   });
@@ -149,18 +157,15 @@ function showDocumentMenu(item,trigger,x,y) {
   closeDocumentMenu(false); menuTrigger=trigger; trigger.setAttribute("aria-expanded","true");
   const menu=$("document-menu"); menu.replaceChildren();
   const actions=item.trashed ? [
-    ["Restore",() => changeLibraryItem(item.id,meta => {delete meta.trashed; return meta;})],
+    ["Restore",() => changeLibraryItem(item.id,meta => {delete meta.trashed; return meta;},"Document restored")],
     ["Delete permanently…",() => removeLibraryItem(item)]
   ] : [
     ["Open",() => openRecent(item)],["Share…",() => shareLibraryItem(item)],
     ["Make a copy",() => duplicateLibraryItem(item)],["Rename…",() => renameLibraryItem(item)],
-    [item.starred ? "Remove from favorites" : "Add to favorites",() => changeLibraryItem(item.id,meta => ({...meta,starred:!meta.starred}))],
-    [item.hidden ? "Show in recents" : "Hide from recents",async () => {
-      const hidden = !item.hidden;
-      // Visibility changes can be saved while the document is open in another tab.
-      await changeLibraryItem(item.id,meta => ({...meta,hidden}),{keepRevision:true});
-      status(hidden ? "Hidden from recents" : "Shown in recents");
-    }],
+    [item.starred ? "Remove from favorites" : "Add to favorites",() => changeLibraryItem(item.id,
+      meta => ({...meta,starred:!item.starred}),item.starred ? "Removed from favorites" : "Added to favorites")],
+    [item.hidden ? "Show in recents" : "Hide from recents",() => changeLibraryItem(item.id,
+      meta => ({...meta,hidden:!item.hidden}),item.hidden ? "Shown in recents" : "Hidden from recents")],
     ["Move to Trash…",() => removeLibraryItem(item)]
   ];
   for(const [name,run] of actions) {

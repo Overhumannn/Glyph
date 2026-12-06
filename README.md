@@ -12,20 +12,20 @@
 </p>
 <p align="center">
   <a href="https://overhumannn.github.io/Glyph/"><strong>Try Glyph in your browser</strong></a> ·
-  <a href="#get-glyph">Download v0.1.0</a> ·
+  <a href="#get-glyph">Download v0.1.1</a> ·
   <a href="#measured-performance">Benchmarks</a>
 </p>
-<p align="center"><a href="LICENSE">Apache 2.0</a> · <a href="https://github.com/Overhumannn/Glyph/releases/tag/v0.1.0">First public release</a></p>
+<p align="center"><a href="LICENSE">Apache 2.0</a> · <a href="https://github.com/Overhumannn/Glyph/releases/tag/v0.1.1">Release notes</a></p>
 
 ## Get Glyph
 
 | Platform | Get started |
 | --- | --- |
-| **Windows x64** | Run the installer and open Glyph from Start. [Installer](https://github.com/Overhumannn/Glyph/releases/download/v0.1.0/Glyph-0.1.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/Overhumannn/Glyph/releases/download/v0.1.0/Glyph-0.1.0-windows-x64.zip) |
-| **Ubuntu 24.04 x86-64** | Install the DEB or use the AppImage on a compatible system. [DEB](https://github.com/Overhumannn/Glyph/releases/download/v0.1.0/Glyph-0.1.0-linux-amd64.deb) · [AppImage](https://github.com/Overhumannn/Glyph/releases/download/v0.1.0/Glyph-0.1.0-linux-x86_64.AppImage) |
-| **Offline browser** | Extract the ZIP and open `Glyph.html` in Chrome, Edge, or Firefox. [Web ZIP](https://github.com/Overhumannn/Glyph/releases/download/v0.1.0/Glyph-0.1.0-web.zip) |
+| **Windows x64** | Run the installer and open Glyph from Start. [Installer](https://github.com/Overhumannn/Glyph/releases/download/v0.1.1/Glyph-0.1.1-windows-x64-setup.exe) · [Portable ZIP](https://github.com/Overhumannn/Glyph/releases/download/v0.1.1/Glyph-0.1.1-windows-x64.zip) |
+| **Ubuntu 24.04 x86-64** | Install the DEB or use the AppImage on a compatible system. [DEB](https://github.com/Overhumannn/Glyph/releases/download/v0.1.1/Glyph-0.1.1-linux-amd64.deb) · [AppImage](https://github.com/Overhumannn/Glyph/releases/download/v0.1.1/Glyph-0.1.1-linux-x86_64.AppImage) |
+| **Offline browser** | Extract the ZIP and open `Glyph.html` in Chrome, Edge, or Firefox. [Web ZIP](https://github.com/Overhumannn/Glyph/releases/download/v0.1.1/Glyph-0.1.1-web.zip) |
 
-Windows packages are unsigned. [Installation guide](docs/getting-started/installation.md) · [Release checksums](https://github.com/Overhumannn/Glyph/releases/download/v0.1.0/SHA256SUMS.txt)
+Windows packages are unsigned. [Installation guide](docs/getting-started/installation.md) · [Release checksums](https://github.com/Overhumannn/Glyph/releases/download/v0.1.1/SHA256SUMS.txt)
 
 <p align="center"><img src="assets/demos/glyph.gif" width="960" alt="Glyph edits and exports a synthetic Word document, searches nested tabs, updates a table, and views a PDF"></p>
 

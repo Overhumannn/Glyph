@@ -45,74 +45,124 @@ async function listDocuments() {
     try { for (const meta of await request(database.transaction("library").objectStore("library").getAll())) entries.set(meta.id,meta); }
     catch { database.close(); database=null; }
   }
+  for (const id of memory.keys()) if (!volatileDrafts.has(id)) memory.delete(id);
   for (const [id,entry] of readRecoveryEntries()) if (!volatileDrafts.has(id)) memory.set(id,entry);
   for (const [id,entry] of memory) entries.set(id,entry.meta);
   library=Array.from(entries.values());
 }
 async function storeDocument(doc, item, content) {
-  if (!database || memory.has(item.id)) return storeBackup(doc,item,content);
+  if (!database || doc.store==="recovery" || doc.store==="memory") return storeBackup(doc,item,content);
   try { return await new Promise((resolve,reject) => {
+    const next = {...item};
     const tx = database.transaction(["library","contents"],"readwrite");
     const index = tx.objectStore("library");
     const lookup = index.get(item.id);
+    let copied = false;
     lookup.onsuccess = () => {
       const current = lookup.result;
-      if (current) item.hidden = current.hidden;
-      if ((current && (current.trashed || current.revision !== doc.revision)) || (!current && doc.revision > 0)) {
-        item.id = DocModel.uuid();
-        item.title += " (copy)";
+      if ((current && (current.trashed || current.revision !== doc.revision)) || (!current && doc.store==="database")) {
+        makeRecoveryCopy(next);
+        copied = true;
+      } else if (current) {
+        retainLibraryMetadata(next,current);
       }
-      item.revision = (current?.revision || 0) + 1;
-      index.put(item);
-      tx.objectStore("contents").put(content,item.id);
+      next.revision = (copied ? 0 : current?.revision || 0) + 1;
+      index.put(next);
+      tx.objectStore("contents").put(content,next.id);
     };
-    tx.oncomplete = () => resolve(item);
+    tx.oncomplete = () => resolve({meta:next,store:"database",copied});
     tx.onabort = tx.onerror = () => reject(tx.error || new Error("Could not save the draft"));
   }); } catch {
-    // A failed IndexedDB write leaves the previous revision intact. Save this edit independently.
-    if (doc.revision && !memory.has(item.id)) item.id=DocModel.uuid();
+    // The transaction left the previous revision intact. Recovery keeps the edit independently.
     return storeBackup(doc,item,content);
   }
 }
-function storeBackup(doc,item,content) {
-  const existing=readRecoveryEntries().get(item.id);
-  const current=existing || memory.get(item.id);
-  if (current) item.hidden=current.meta.hidden;
-  if (existing && existing.meta.revision!==doc.revision) {
-    item.id=DocModel.uuid();item.title+=" (copy)";
-  }
-  item.revision=(doc.revision || 0)+1;
-  if (writeRecovery(item,content)) volatileDrafts.delete(item.id);
-  else volatileDrafts.add(item.id);
-  memory.set(item.id,{meta:item,content});return item;
+
+function retainLibraryMetadata(item,current) {
+  Object.assign(item,{title:current.title,starred:current.starred,hidden:current.hidden});
 }
+
+function makeRecoveryCopy(item) {
+  item.id=DocModel.uuid();
+  item.title+=" (recovery copy)";
+  item.hidden=false;
+}
+
+function storeBackup(doc,item,content) {
+  const commit = coordinated => {
+    const current = coordinated && doc.store==="recovery" ? readRecoveryEntry(item.id)?.meta : null;
+    let copied = doc.store==="database" || (doc.store==="recovery" &&
+      (!current || current.trashed || current.revision!==doc.revision));
+    if (copied) makeRecoveryCopy(item);
+    else if (current) retainLibraryMetadata(item,current);
+    item.revision = (copied ? 0 : doc.revision || 0) + 1;
+    const stored = coordinated && writeRecovery(item,content);
+    if (!stored && current && !copied) {
+      // Keep the last durable revision separately from a draft that still needs downloading.
+      makeRecoveryCopy(item);
+      copied = true;
+    }
+    if (stored) volatileDrafts.delete(item.id);
+    else volatileDrafts.add(item.id);
+    memory.set(item.id,{meta:item,content});
+    return {meta:item,store:stored ? "recovery" : "memory",copied};
+  };
+  return withRecoveryLock(() => commit(true),() => commit(false));
+}
+
+function savedStatus(store,copied=false) {
+  if (store==="memory") status(memoryWarning,true);
+  else if (copied) status("Saved in this browser as a recovery copy");
+  else status(store==="recovery" ? "Backup saved in this browser" : "Saved in this browser");
+}
+
 function saveCurrent() {
   clearTimeout(timer); timer=null;
   const doc = active;
-  if (!doc || doc.saved === doc.version) return saveQueue;
+  if (!doc || (doc.saved===doc.version && !doc.pendingMetadata)) return saveQueue;
   const version = doc.version;
-  const content = doc.type === "pdf" ? doc.bytes : docTabs.snapshot();
-  const text = doc.type === "pdf" ? doc.title : content.blocks.slice(0,9).map(b => b.text).join("\n");
-  const snapshot = {title:doc.title, type:doc.type, starred:doc.starred, hidden:doc.hidden, source:doc.source, time:Date.now(), preview:text.slice(0,450)};
-  if (doc.pdfSourceId) snapshot.pdfSourceId = doc.pdfSourceId;
-  if (doc.importWarning) snapshot.importWarning = doc.importWarning;
+  const patch = doc.pendingMetadata;
+  doc.pendingMetadata = null;
+  if (patch) doc.metadataWrites=(doc.metadataWrites || 0)+1;
+  const content = doc.saved===version ? null : doc.type==="pdf" ? doc.bytes : docTabs.snapshot();
+  const snapshot = {
+    title:doc.title,type:doc.type,starred:doc.starred,hidden:doc.hidden,source:doc.source,time:Date.now(),
+    pdfSourceId:doc.pdfSourceId,importWarning:doc.importWarning
+  };
+  if (content) {
+    const text = doc.type==="pdf" ? doc.title : content.blocks.slice(0,9).map(b => b.text).join("\n");
+    snapshot.preview = text.slice(0,450);
+  }
   const task = saveQueue.catch(() => {}).then(async () => {
-    if (doc.saved >= version) return;
-    const meta = await storeDocument(doc,{...snapshot,id:doc.id},content);
-    if (doc.id !== meta.id && doc.title === snapshot.title) {
-      doc.title = meta.title;
-      if (active === doc) $("title").value = meta.title;
+    let copied = false;
+    if (doc.saved < version) {
+      const result = await storeDocument(doc,{...snapshot,id:doc.id},content);
+      const {meta,store} = result;
+      copied = result.copied;
+      if (doc.id!==meta.id && doc.title===snapshot.title) {
+        doc.title=meta.title;
+        if (patch?.title) patch.title=meta.title;
+        if (active===doc) {
+          $("title").value=meta.title;
+          document.title=meta.title+" — Glyph";
+        }
+      }
+      doc.id=meta.id;
+      doc.revision=meta.revision;
+      doc.hidden=meta.hidden;
+      doc.store=store;
+      doc.saved=version;
     }
-    doc.id = meta.id;
-    doc.revision = meta.revision;
-    doc.hidden = meta.hidden;
-    doc.saved = version;
-    if (doc.rescueId && !doc.rescueOnExit && !volatileDrafts.has(meta.id) && doc.version===version) {removeRecovery(doc.rescueId);doc.rescueId=null;}
-    if (active === doc && doc.version === version) {
-      const temporary=volatileDrafts.has(meta.id);
-      status(temporary ? "Browser storage is unavailable. Download a copy to keep this draft." :
-        memory.has(meta.id) ? "Backup saved in this browser" : "Saved in this browser",temporary);
+    if (patch) {
+      try { await persistLibraryMetadata(doc.id,meta => ({...meta,...patch})); }
+      catch {
+        const remaining = Object.entries(patch).filter(([field,value]) => doc[field]===value);
+        if (remaining.length) doc.pendingMetadata={...Object.fromEntries(remaining),...doc.pendingMetadata};
+        if (active===doc) status("Document details could not be saved. Download a copy to keep your changes.",true);
+        return;
+      } finally { doc.metadataWrites--; }
     }
+    if (active===doc && doc.version===version && !doc.pendingMetadata && !doc.metadataWrites) savedStatus(doc.store,copied);
   });
   saveQueue = task.catch(() => {});
   return task;
@@ -121,10 +171,17 @@ function changed(content=true) {
   if (!active) return;
   if (content && active.type === "document") { tabsEdited(); DocModel.schedulePages(sheet); }
   active.version++;
-  if (!database && active.type === "document") volatileDrafts.add(active.id);
+  scheduleSave();
+  if (active.type !== "pdf") updateCount();
+}
+function scheduleSave() {
   status("Saving…");
   if (!timer) timer = setTimeout(() => safely(saveCurrent),350);
-  if (active.type !== "pdf") updateCount();
+}
+function changeActiveMetadata(patch) {
+  Object.assign(active,patch);
+  active.pendingMetadata={...active.pendingMetadata,...patch};
+  scheduleSave();
 }
 function updateCount() {
   const text = sheet.innerText.trim();
@@ -215,13 +272,18 @@ async function home() {
   active = null; docTabs = null; closeFind(false); bookmark = null; painted = null;
   releasePdf();
   setScreen("library");
-  await listDocuments(); renderCards();
-  status(database ? "Local library" : "Local library · backup storage");
+  await refreshLibrary();
+  if (volatileDrafts.size) status(memoryWarning,true);
+  else status(database ? "Local library" : "Local library · backup storage");
+}
+async function refreshLibrary() {
+  await listDocuments();
+  if (!active) renderCards();
 }
 let returnToPdfCopy;
-function showDocument(meta,content,isNew) {
+function showDocument(meta,content,isNew,store=null) {
   releasePdf(); bookmark = null; painted = null;
-  active = {...meta, version:0, saved:isNew ? -1 : 0};
+  active = {...meta,store,version:0,saved:isNew ? -1 : 0};
   if (active.id !== returnToPdfCopy?.sourceId) returnToPdfCopy = null;
   $("title").value = active.title;
   updateStar();
@@ -246,7 +308,8 @@ function showDocument(meta,content,isNew) {
     }
     syncToolbar();
   }
-  status(isNew ? "Document opened" : "Saved in this browser");
+  if (isNew) status("Document opened");
+  else savedStatus(store);
 }
 function fresh(title,type,source) { return {id:DocModel.uuid(), title, type, source, starred:false, revision:0}; }
 async function newDocument() {
@@ -254,15 +317,21 @@ async function newDocument() {
   showDocument(fresh("New document","document","glyph"),emptyDocument(),true);
   await saveCurrent();
 }
-async function openRecent(meta) {
+async function openRecent(item) {
   await saveCurrent();
-  let content = await libraryContent(meta.id);
-  if (!content) throw new Error("Could not find the document in the library");
+  let {meta,content,store} = await readLibraryCopy(item.id);
+  let needsSave = meta.emergency;
   if (meta.type !== "pdf" && !content.tabs?.length && glyphImportGuides.some(g => g.blocks === content.blocks.length)) {
     content = JSON.parse(DocModel.decode.decode(await glyphCodec(9,DocModel.utf8.encode(JSON.stringify(content)))));
+    needsSave = true;
   }
-  showDocument(meta,content,true);
-  await saveCurrent();
+  showDocument(meta,content,false,store);
+  if (needsSave) {
+    changed(false);
+    await saveCurrent();
+  } else {
+    await persistLibraryMetadata(meta.id,current => ({...current,time:Date.now()}));
+  }
 }
 let openRequest = 0;
 async function openFile(file) {
@@ -610,8 +679,12 @@ $("original-pdf").onclick = () => safely(async () => {
 window.addEventListener("resize",() => DocModel.schedulePages(sheet));
 document.fonts.addEventListener("loadingdone",() => DocModel.schedulePages(sheet));
 $("save-pdf").onclick = () => safely(() => exportFile("pdf"));
-$("favorite").onclick = () => { active.starred = !active.starred; updateStar(); changed(false); };
-$("title").oninput = () => { if (active) { active.title = $("title").value.trim() || "New document"; document.title = active.title + " — Glyph"; changed(false); } };
+$("favorite").onclick = () => { changeActiveMetadata({starred:!active.starred}); updateStar(); };
+$("title").oninput = () => {
+  if (!active) return;
+  changeActiveMetadata({title:$("title").value.trim() || "New document"});
+  document.title=active.title+" — Glyph";
+};
 $("search").oninput = () => { filter = $("search").value.trim().toLocaleLowerCase(); renderCards(); };
 document.querySelectorAll("[data-section]").forEach(node => node.onclick = () => { section = node.dataset.section; renderCards(); });
 function applyTheme(theme) {
@@ -685,9 +758,18 @@ document.addEventListener("keydown",event => {
   else if (active?.type === "document" && (key === "k" || key === "f")) { event.preventDefault(); if (key === "k") addLink(); else findText(); }
 });
 document.addEventListener("visibilitychange",() => { if (document.hidden) safely(saveCurrent); });
+function refreshIdleLibrary() {
+  if (!active && $("document-menu").hidden && !$("dialog").open) safely(refreshLibrary);
+}
+window.addEventListener("focus",refreshIdleLibrary);
+window.addEventListener("storage",event => {
+  if (event.key===null || event.key.startsWith("glyph.recovery.")) refreshIdleLibrary();
+});
 window.addEventListener("pagehide",rescueBeforeExit);
 window.addEventListener("beforeunload",event => {
-  if (active && active.version!==active.saved && !rescueBeforeExit() || volatileDrafts.size) {
+  const rescued = rescueBeforeExit();
+  if ((active && (active.version!==active.saved || active.pendingMetadata || active.metadataWrites) && !rescued) ||
+      Array.from(volatileDrafts).some(id => !rescued || id!==active.id)) {
     safely(saveCurrent);event.preventDefault();event.returnValue="";
   }
 });

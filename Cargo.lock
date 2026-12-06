@@ -2355,7 +2355,7 @@ dependencies = [
 
 [[package]]
 name = "glyph"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64",
  "dirs 4.0.0",
@@ -2381,7 +2381,7 @@ dependencies = [
 
 [[package]]
 name = "glyph-document"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "proptest",
  "regex",
@@ -2394,7 +2394,7 @@ dependencies = [
 
 [[package]]
 name = "glyph-formats"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64",
  "cfb",
@@ -2417,7 +2417,7 @@ dependencies = [
 
 [[package]]
 name = "glyph-storage"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64",
  "glyph-document",
@@ -2431,7 +2431,7 @@ dependencies = [
 
 [[package]]
 name = "glyph-validation"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "criterion",
  "glyph-document",
@@ -2443,7 +2443,7 @@ dependencies = [
 
 [[package]]
 name = "glyph-web"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "glyph-document",
  "glyph-formats",

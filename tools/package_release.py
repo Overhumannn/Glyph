@@ -51,7 +51,8 @@ def windows(stage, out, binary, inventory):
     include = "\n".join(f'File "{p}"' for p in sorted(payload.iterdir()))
     remove = "\n".join(f'Delete "$INSTDIR\\{p.name}"' for p in sorted(payload.iterdir()))
     script.write_text((ROOT/"tools/installer.nsi.in").read_text().replace("@FILES@",include)
-                      .replace("@DELETE@",remove).replace("@OUT@",str(installer)).replace("@ICON@",str(ICON/"glyph.ico")),
+                      .replace("@DELETE@",remove).replace("@OUT@",str(installer)).replace("@ICON@",str(ICON/"glyph.ico"))
+                      .replace("@VERSION@",VERSION),
                       encoding="utf-8-sig")
     run(os.environ.get("MAKENSIS","makensis"), "-V2" if os.name!="nt" else "/V2", script)
 
@@ -144,6 +145,8 @@ if __name__ == "__main__":
         stage = Path(temp)
         if args.platform == "source":
             run("git","archive","--format=zip",f"--prefix=Glyph-{VERSION}/",f"--output={out/f'Glyph-{VERSION}-source.zip'}","HEAD",cwd=ROOT)
+            if args.inventory:
+                shutil.copyfile(args.inventory/"SBOM.cdx.json",out/"SBOM.cdx.json")
         elif args.platform == "web":
             legal(stage,args.inventory)
             shutil.copyfile(args.binary/"Glyph.html",stage/"Glyph.html")

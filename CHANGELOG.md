@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## v0.1.1
+
+- Preserve browser drafts when another tab renames, hides, stars, trashes, or restores a document from a stale library.
+- Preserve conflicting edits as recovery copies and warn when a draft can only be kept in memory.
+- Read v0.1.0 browser recovery records, with separate storage for document content and library details.
+- Compare normalized Windows paths when verifying the selected file in the share package.
 
 - Larger library cards with first-page previews and clear format labels.
 - English desktop and web interface, installation guides, and synthetic demonstration assets.

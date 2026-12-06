@@ -73,6 +73,8 @@ jobs:
           $setup = Get-ChildItem dist/windows/*-setup.exe
           $proc = Start-Process $setup.FullName -ArgumentList '/S' -Wait -PassThru -WindowStyle Hidden
           if ($proc.ExitCode) { throw 'Installer failed' }
+          python tools/check_distribution.py "$env:LOCALAPPDATA/Programs/Glyph/Glyph.exe" "$env:LOCALAPPDATA/Programs/Glyph/GlyphHome.exe"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python tools/test_crash_windows.py "$env:LOCALAPPDATA/Programs/Glyph/Glyph.exe"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $proc = Start-Process "$env:LOCALAPPDATA/Programs/Glyph/Uninstall.exe" -ArgumentList '/S' -Wait -PassThru -WindowStyle Hidden
@@ -80,10 +82,12 @@ jobs:
       - if: matrix.platform == 'linux'
         run: |
           sudo apt-get install -y ./dist/linux/*.deb
+          python tools/check_distribution.py /usr/bin/glyph
           xvfb-run -a python3 tools/test_native_open.py /usr/bin/glyph
           artifact=$(realpath dist/linux/*.AppImage)
           cd "$RUNNER_TEMP"
           "$artifact" --appimage-extract >/dev/null
+          python "$GITHUB_WORKSPACE/tools/check_distribution.py" "$PWD/squashfs-root/usr/bin/glyph"
           xvfb-run -a python3 "$GITHUB_WORKSPACE/tools/test_native_open.py" "$PWD/squashfs-root/AppRun"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -99,7 +103,13 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - run: python tools/package_release.py source dist/source
+      - run: |
+          rustup toolchain install 1.96.0 --profile minimal
+          rustup override set 1.96.0
+          python tools/dependency_inventory.py glyph workspace "$RUNNER_TEMP/source-inventory"
+          python tools/package_release.py source dist/source --inventory "$RUNNER_TEMP/source-inventory"
+          cd dist/source
+          sha256sum --check SHA256SUMS.txt
       - run: python tools/check_distribution.py --history . dist/source
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
