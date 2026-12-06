@@ -1,39 +1,32 @@
 # Install Glyph
 
-Get the files from the [Glyph v0.1.0 release](https://github.com/Overhumannn/Glyph/releases/tag/v0.1.0). The packages below are ready to run.
+Choose the download for your device. [Glyph v0.1.0 release](https://github.com/Overhumannn/Glyph/releases/tag/v0.1.0)
 
 ## Windows
 
-1. Download [Glyph-0.1.0-windows-x64-setup.exe](https://github.com/Overhumannn/Glyph/releases/download/v0.1.0/Glyph-0.1.0-windows-x64-setup.exe).
-2. Run the installer. The builds are unsigned, and Windows may show a publisher notice.
-3. Open **Glyph** from the Start menu or the desktop shortcut.
+1. Download the [Windows installer](https://github.com/Overhumannn/Glyph/releases/download/v0.1.0/Glyph-0.1.0-windows-x64-setup.exe).
+2. Run it, then open **Glyph** from Start.
 
-For a portable copy, [download the ZIP](https://github.com/Overhumannn/Glyph/releases/download/v0.1.0/Glyph-0.1.0-windows-x64.zip), extract all its files into one folder, and open `GlyphHome.exe` there.
+The Windows x64 build is unsigned. For a portable copy, extract the ZIP and open `GlyphHome.exe`. [Portable ZIP](https://github.com/Overhumannn/Glyph/releases/download/v0.1.0/Glyph-0.1.0-windows-x64.zip)
 
 ## Linux
 
-Packages target x86-64 and were checked on Ubuntu 24.04. The desktop client needs a working Vulkan driver and an X11 or supported Wayland session. The AppImage requires glibc compatibility with Ubuntu 24.04.
-
-**Ubuntu DEB.** Download the [DEB package](https://github.com/Overhumannn/Glyph/releases/download/v0.1.0/Glyph-0.1.0-linux-amd64.deb). Open a terminal in your download folder and run the following command. Then open **Glyph** from the applications menu.
+On Ubuntu 24.04 x86-64, download the DEB package. Open a terminal in your Downloads folder and run the command below. Then open **Glyph** from Applications. [Ubuntu package](https://github.com/Overhumannn/Glyph/releases/download/v0.1.0/Glyph-0.1.0-linux-amd64.deb)
 
 ~~~sh
 sudo apt install ./Glyph-0.1.0-linux-amd64.deb
 ~~~
 
-**AppImage.** Download the [AppImage](https://github.com/Overhumannn/Glyph/releases/download/v0.1.0/Glyph-0.1.0-linux-x86_64.AppImage). In your file manager, make it executable in the file properties and open it. The terminal commands below do the same from the download folder.
+For the AppImage, enable execution in the file's Properties and open it. [AppImage download](https://github.com/Overhumannn/Glyph/releases/download/v0.1.0/Glyph-0.1.0-linux-x86_64.AppImage)
 
-~~~sh
-chmod +x Glyph-0.1.0-linux-x86_64.AppImage
-./Glyph-0.1.0-linux-x86_64.AppImage
-~~~
+The Linux client needs Vulkan and an X11 or supported Wayland session. The AppImage targets systems compatible with Ubuntu 24.04's glibc.
 
 ## Web
 
-1. Download and extract the [web ZIP](https://github.com/Overhumannn/Glyph/releases/download/v0.1.0/Glyph-0.1.0-web.zip).
-2. Open `Glyph.html` in Chrome, Edge, or Firefox. The editor works offline.
-3. Use **Open a file** or **New document**. To keep a portable copy, use **Save file** and keep the downloaded `.glyph` file.
+1. Extract the [web ZIP](https://github.com/Overhumannn/Glyph/releases/download/v0.1.0/Glyph-0.1.0-web.zip).
+2. Open `Glyph.html` in Chrome, Edge, or Firefox.
 
-Your browser stores drafts in its current profile. Clearing browser data, switching profiles, or using a restricted browsing session can make those drafts unavailable.
+Glyph works offline. Your browser profile holds drafts. Use **Save file** to keep a `.glyph` copy you can reopen on another device.
 
 ## macOS
 

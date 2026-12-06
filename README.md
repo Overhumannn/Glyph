@@ -6,35 +6,61 @@
 </p>
 <h1 align="center">Glyph</h1>
 <p align="center"><strong>Documents at native speed.</strong></p>
-<p align="center">A fast, open-source, local-first document editor built with Rust.</p>
+<p align="center">Open, edit, and export Microsoft Word (.docx) files with a fast, open-source Rust editor that works offline.</p>
 <p align="center">
   <a href="https://github.com/Overhumannn/Glyph/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/release-v0.1.0-7156C9" alt="Release v0.1.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-262638" alt="Apache 2.0 license"></a>
 </p>
 <p align="center">
-  <a href="#get-glyph">Download</a> · <a href="#screenshots">Screenshots</a> · <a href="#file-formats">File formats</a> · <a href="#project-layout">Project layout</a>
+  <a href="#get-glyph">Download</a> · <a href="#microsoft-word-support">Word support</a> · <a href="#privacy-and-security">Privacy and security</a> · <a href="#measured-performance">Performance</a>
 </p>
-
-<p align="center"><img src="assets/demos/glyph.gif" width="960" alt="Glyph opens a document, edits its text, navigates nested tabs, searches, edits a table, and views a PDF"></p>
 
 ## Get Glyph
 
-- **Windows x64.** Run the setup file and open Glyph from the Start menu. For the portable version, extract the ZIP and open `GlyphHome.exe`. [Windows installer](https://github.com/Overhumannn/Glyph/releases/download/v0.1.0/Glyph-0.1.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/Overhumannn/Glyph/releases/download/v0.1.0/Glyph-0.1.0-windows-x64.zip)
-- **Linux x86-64.** Install the DEB on Ubuntu 24.04, or make the AppImage executable and open it on a compatible distribution. [DEB](https://github.com/Overhumannn/Glyph/releases/download/v0.1.0/Glyph-0.1.0-linux-amd64.deb) · [AppImage](https://github.com/Overhumannn/Glyph/releases/download/v0.1.0/Glyph-0.1.0-linux-x86_64.AppImage)
-- **Browser.** Extract the web ZIP, then open `Glyph.html` in Chrome, Edge, or Firefox. [Web ZIP](https://github.com/Overhumannn/Glyph/releases/download/v0.1.0/Glyph-0.1.0-web.zip)
+- **Windows x64.** Run the installer, then open **Glyph** from Start. [Download for Windows](https://github.com/Overhumannn/Glyph/releases/download/v0.1.0/Glyph-0.1.0-windows-x64-setup.exe)
+- **Browser.** Extract the ZIP and open `Glyph.html` in Chrome, Edge, or Firefox. [Download for browser](https://github.com/Overhumannn/Glyph/releases/download/v0.1.0/Glyph-0.1.0-web.zip)
+- **Ubuntu 24.04 x86-64.** Install the `.deb` package and open **Glyph** from Applications. [Download for Ubuntu](https://github.com/Overhumannn/Glyph/releases/download/v0.1.0/Glyph-0.1.0-linux-amd64.deb)
 
-Windows packages are unsigned. The screenshots and demo show the English interface and library on `main`. [Installation guide](docs/getting-started/installation.md) · [SHA-256 checksums](https://github.com/Overhumannn/Glyph/releases/download/v0.1.0/SHA256SUMS.txt)
+Windows packages are unsigned. The install guide includes the portable ZIP and AppImage. [Installation guide](docs/getting-started/installation.md) · [SHA-256 checksums](https://github.com/Overhumannn/Glyph/releases/download/v0.1.0/SHA256SUMS.txt)
+
+<p align="center"><img src="assets/demos/glyph.gif" width="960" alt="Glyph opens and edits a Word document, exports it as DOCX, navigates nested tabs, searches, changes a table cell, and views a PDF"></p>
+
+## Microsoft Word support
+
+1. Open a `.docx` from **Open or import** on desktop or **Open a file** in the browser.
+2. Edit text and supported formatting. The layout panel handles simple tables, headers, and footers.
+3. Use **File → Export as Word (.docx)** on desktop or **File → Download Word (.docx)** in the browser.
+
+Compatible edits are applied to the original Word package. Complex page elements may look different in Glyph. Older `.doc` files can be imported as text and saved to `.glyph`, `.docx`, or `.txt`. [Format compatibility](docs/compatibility/file-formats.md) · [Word round-trip tests](crates/formats/tests/word_preservation.rs)
+
+## Privacy and security
+
+- **Local processing.** Glyph opens, renders, and edits documents on your device. Everyday editing works offline and requires no account or upload. Sharing a copy is an explicit action.
+- **Recovery.** The desktop editor writes recovery checkpoints. Browser drafts live in the current profile when local storage is available. Use **Save file** to keep a transferable `.glyph` copy. [Saving and recovery](docs/getting-started/user-guide.md#keep-your-work)
+- **Checked builds.** CI checks pinned dependencies against RustSec advisories and the project's license policy. Release downloads have SHA-256 checksums. [Security report](docs/engineering/security-report.md) · [Release checksums](https://github.com/Overhumannn/Glyph/releases/download/v0.1.0/SHA256SUMS.txt)
+
+## Measured performance
+
+| Windows measurement | Result |
+| --- | ---: |
+| Input to rendered frame, p95 | **8.24 ms** |
+| Warm library launch, p95 | **56.76 ms** |
+
+The results come from one Windows test environment with fixed workloads. Input is timed from a posted character to the frame that shows it. Warm launch is timed from process creation to the library's first paint with a warm file cache. [Method and raw results](docs/engineering/performance-report.md)
+
 
 ## Working in Glyph
 
 - **Find a file.** Search the library by title, star frequently used documents, or switch to a compact list. Open a card’s context menu to see the file actions available on your platform.
 - **Organise a long document.** Add nested tabs for chapters or notes and collapse sections you do not need. Jump to a heading from the outline or use **Ctrl+F** to search the current tab or the whole document.
 - **Write and format.** Change headings, fonts, spacing, and lists from the toolbar. Use the layout panel to add a simple table, edit a cell, or change a plain header or footer.
-- **Work with an existing file.** Open a DOCX and export compatible edits while retaining its source package. For a PDF, read the original pages or create a separate editable copy if it has a text layer.
+- **Read a PDF.** View the original pages or create a separate editable text copy when a text layer is available.
 
 The library and editor offer System, Light, Dark, Sepia, and Cyberpunk appearances. [User guide](docs/getting-started/user-guide.md)
 
 ## Screenshots
+
+The screenshots and walkthrough show Glyph on `main`.
 
 ### Document library
 
@@ -66,22 +92,7 @@ The editor puts the formatting toolbar above the page and keeps the tab tree and
 | **DOC** | Import text from supported Word 97–2003 files and save to a supported output format. |
 | **TXT** | Open, edit, and export UTF-8 plain text. |
 
-Glyph is in its first release series. The editor shows the contents of Word tables in reading order. Complex page elements can look different in Glyph, and Word export stops when an edit cannot be safely applied to the original package. [Format compatibility](docs/compatibility/file-formats.md) · [Known limitations](docs/compatibility/known-limitations.md)
-
-## Local storage and recovery
-
-Glyph opens and edits documents on your device. The desktop client writes recovery checkpoints to help restore work after an interruption. A `.glyph` file keeps formatting, nested tabs, and the source Word package together when one is available.
-
-The browser build runs offline from `Glyph.html`. Its drafts live in the current browser profile, so use **Save file** to keep a `.glyph` copy you can reopen on another device. Clearing browser data can remove drafts. [Saving and recovery](docs/getting-started/user-guide.md#keep-your-work)
-
-## Measured performance
-
-| Windows measurement | Result |
-| --- | ---: |
-| Input to rendered frame, p95 | 8.24 ms |
-| Warm library launch, p95 | 56.76 ms |
-
-Both p95 figures come from one Windows test environment with fixed workloads. Input timing starts when the harness posts a character and ends at the frame that includes it. Warm launch measures a new process with a warm file cache through the library’s first paint. [Method and raw results](docs/engineering/performance-report.md)
+Word export stops when an edit cannot be safely applied to the original package. Save a `.glyph` copy to keep your edits, tabs, and the source package together. [Known limitations](docs/compatibility/known-limitations.md)
 
 ## Architecture
 
