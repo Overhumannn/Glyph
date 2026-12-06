@@ -90,22 +90,23 @@ function makeRecoveryCopy(item) {
 
 function storeBackup(doc,item,content) {
   const commit = coordinated => {
-    const current = coordinated && doc.store==="recovery" ? readRecoveryEntry(item.id)?.meta : null;
+    const previous = coordinated && doc.store==="recovery" ? readRecoveryEntry(item.id) : null;
+    const current = previous?.meta;
     let copied = doc.store==="database" || (doc.store==="recovery" &&
-      (!current || current.trashed || current.revision!==doc.revision));
+      (!current || current.trashed || current.revision!==doc.revision || previous.key!==doc.recoveryKey));
     if (copied) makeRecoveryCopy(item);
     else if (current) retainLibraryMetadata(item,current);
     item.revision = (copied ? 0 : doc.revision || 0) + 1;
-    const stored = coordinated && writeRecovery(item,content);
-    if (!stored && current && !copied) {
+    const key = coordinated ? writeRecovery(item,content,copied ? undefined : previous?.key) : null;
+    if (!key && current && !copied) {
       // Keep the last durable revision separately from a draft that still needs downloading.
       makeRecoveryCopy(item);
       copied = true;
     }
-    if (stored) volatileDrafts.delete(item.id);
+    if (key) volatileDrafts.delete(item.id);
     else volatileDrafts.add(item.id);
     memory.set(item.id,{meta:item,content});
-    return {meta:item,store:stored ? "recovery" : "memory",copied};
+    return {meta:item,store:key ? "recovery" : "memory",key,copied};
   };
   return withRecoveryLock(() => commit(true),() => commit(false));
 }
@@ -151,6 +152,7 @@ function saveCurrent() {
       doc.revision=meta.revision;
       doc.hidden=meta.hidden;
       doc.store=store;
+      doc.recoveryKey=result.key;
       doc.saved=version;
     }
     if (patch) {
@@ -319,13 +321,14 @@ async function newDocument() {
 }
 async function openRecent(item) {
   await saveCurrent();
-  let {meta,content,store} = await readLibraryCopy(item.id);
+  let {meta,content,store,key} = await readLibraryCopy(item.id);
   let needsSave = meta.emergency;
   if (meta.type !== "pdf" && !content.tabs?.length && glyphImportGuides.some(g => g.blocks === content.blocks.length)) {
     content = JSON.parse(DocModel.decode.decode(await glyphCodec(9,DocModel.utf8.encode(JSON.stringify(content)))));
     needsSave = true;
   }
   showDocument(meta,content,false,store);
+  active.recoveryKey=key;
   if (needsSave) {
     changed(false);
     await saveCurrent();

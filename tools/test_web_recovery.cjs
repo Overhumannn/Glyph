@@ -76,10 +76,25 @@ async function append(page,text) {
 }
 
 function backup(page,id) {
-  return page.evaluate(id => ({
-    bytes:localStorage.getItem(draftPrefix+id) ?? localStorage.getItem(legacyDraftPrefix+id),
-    meta:readRecoveryEntry(id)?.meta
-  }),id);
+  return page.evaluate(id => {
+    const entry=readRecoveryEntry(id);
+    return {bytes:entry ? localStorage.getItem(entry.key) : null,meta:entry?.meta};
+  },id);
+}
+
+async function delayStorageVisibility(page) {
+  await page.evaluate(() => {
+    const getItem=Storage.prototype.getItem, key=Storage.prototype.key;
+    const entries=new Map(Array.from({length:localStorage.length},(_,index) => {
+      const name=localStorage.key(index);
+      return [name,localStorage.getItem(name)];
+    }));
+    const names=Array.from(entries.keys());
+    // Keep reads on the previous revision while writes still go to real browser storage.
+    Storage.prototype.key=function(index) { return this===localStorage ? names[index] ?? null : key.call(this,index); };
+    Storage.prototype.getItem=function(name) { return this===localStorage ? entries.get(name) ?? null : getItem.call(this,name); };
+    globalThis.restoreStorageReads=() => { Storage.prototype.key=key; Storage.prototype.getItem=getItem; };
+  });
 }
 
 async function menu(page,name) {
@@ -163,9 +178,15 @@ async function conflictsAndDeletion(context) {
   await card(second,"Concurrent draft").click();
   const revision=await first.evaluate(() => active.revision);
   await second.waitForFunction(({id,revision}) => active?.id===id && active.revision===revision && active.store==="recovery",{id,revision});
-  await Promise.all([append(first," Changes from tab A."),append(second," Changes from tab B.")]);
-  await Promise.all([first,second].map(page => page.waitForFunction(() =>
-    active.version>0 && active.saved===active.version && active.store==="recovery")));
+  await Promise.all([first,second].map(delayStorageVisibility));
+  try {
+    await Promise.all([append(first," Changes from tab A."),append(second," Changes from tab B.")]);
+    await Promise.all([first,second].map(page => page.waitForFunction(() =>
+      active.version>0 && active.saved===active.version && active.store==="recovery")));
+  } finally {
+    await Promise.all([first,second].map(page => page.evaluate(() => restoreStorageReads())));
+  }
+  await second.waitForFunction(() => readRecoveryEntries().size===2);
   const copies=await second.evaluate(() => navigator.locks.request("glyph.recovery",() => Array.from(readRecoveryEntries().values())));
   assert.equal(copies.length,2);
   assert.ok(copies.some(entry => entry.content.blocks[0].text.includes("tab A")));
@@ -184,10 +205,10 @@ async function conflictsAndDeletion(context) {
   await dialog(library).getByRole("button",{name:"Delete permanently",exact:true}).click();
   await status(library,"Copy deleted from this browser");
   await append(writer," Kept after deletion.");
-  await status(writer,"Saved in this browser as a recovery copy");
+  await writer.waitForFunction(() => active.version>1 && active.saved===active.version && active.store==="recovery");
   assert.deepEqual(await backup(library,id),{bytes:null,meta:undefined});
-  assert.ok(await writer.evaluate(() => Array.from(readRecoveryEntries().values())
-    .some(entry => entry.content.blocks[0].text.includes("Kept after deletion"))));
+  await library.waitForFunction(id => Array.from(readRecoveryEntries().values())
+    .some(entry => entry.meta.id!==id && entry.content.blocks[0].text.includes("Kept after deletion")),id);
 }
 
 async function failedWrites(context,disableLocks) {
@@ -251,7 +272,7 @@ async function migrateAcrossRestart() {
       await page.locator("#sheet").getByText("A v0.1.0 recovery record.").waitFor();
       await append(page," Updated after migration.");
       await status(page,"Backup saved in this browser");
-      assert.ok(await page.evaluate(id => localStorage.getItem(draftPrefix+id),id));
+      assert.ok(await page.evaluate(id => readRecoveryEntry(id)?.key.startsWith(draftPrefix),id));
     } finally { await context.close(); }
     context=await browserType.launchPersistentContext(profile,{...launchOptions,...contextOptions});
     try {
