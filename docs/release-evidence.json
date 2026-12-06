@@ -1,0 +1,486 @@
+{
+  "recorded": "2026-12-06",
+  "release_decision": "NOT READY FOR RELEASE",
+  "toolchain": "rustc 1.96.0 (ac68faa20 2026-05-25)",
+  "native_tests": {
+    "windows_release": 42,
+    "linux_wsl_debug": 40,
+    "windows_clippy_all_features_all_targets": true,
+    "native_linux_x11_open": true,
+    "safari": null,
+    "macos": null
+  },
+  "browser_suites": {
+    "edge": {
+      "version": "158.0.4370.61",
+      "passed": [
+        "word",
+        "library",
+        "tabs",
+        "recovery",
+        "scale"
+      ]
+    },
+    "chrome": {
+      "version": "158.0.8127.108",
+      "passed": [
+        "word",
+        "library",
+        "tabs",
+        "recovery",
+        "scale"
+      ]
+    },
+    "firefox": {
+      "version": "153.0 (Playwright)",
+      "passed": [
+        "word",
+        "library",
+        "tabs",
+        "recovery",
+        "scale"
+      ]
+    },
+    "webkit": {
+      "version": "Playwright revision 2336, Windows",
+      "passed": [
+        "word",
+        "library",
+        "tabs",
+        "recovery",
+        "scale"
+      ]
+    }
+  },
+  "crash_windows_first_checkpoint_seconds": [
+    0.284,
+    0.277,
+    0.272
+  ],
+  "linux_tmpfs_enospc": {
+    "manual_save_kept_previous": true,
+    "checkpoint_kept_previous": true,
+    "retry_succeeded": true
+  },
+  "word_preservation_regressions": 7,
+  "generated_word_cases": 384,
+  "visual_comparisons": {
+    "libreoffice_26_2_7_3_real_document": {
+      "before": 33,
+      "after": 33,
+      "identical": 32,
+      "changed": [
+        {
+          "page": 2,
+          "bounds_px": [
+            211,
+            114,
+            329,
+            129
+          ],
+          "changed_pixels": 905
+        }
+      ],
+      "dpi": 96
+    },
+    "libreoffice_26_2_7_3_synthetic": {
+      "before": 1,
+      "after": 1,
+      "identical": 0,
+      "changed": [
+        {
+          "page": 1,
+          "bounds_px": [
+            373,
+            114,
+            464,
+            127
+          ],
+          "changed_pixels": 536
+        }
+      ],
+      "dpi": 96
+    },
+    "microsoft_word_16_0_19127_synthetic": {
+      "before": 1,
+      "after": 1,
+      "identical": 0,
+      "changed": [
+        {
+          "page": 1,
+          "bounds_px": [
+            339,
+            133,
+            419,
+            145
+          ],
+          "changed_pixels": 477
+        }
+      ],
+      "dpi": 96
+    }
+  },
+  "rustsec": {
+    "database": {
+      "advisory-count": 1617,
+      "last-commit": "7720381ba9643c278c87f0a39c94c5e129d1522d",
+      "last-updated": "2026-12-05T00:15:37+01:00"
+    },
+    "known_vulnerabilities": 0,
+    "unmaintained_count": 15,
+    "unmaintained": [
+      {
+        "crate": "async-std",
+        "version": "1.13.2",
+        "advisory": "RUSTSEC-2025-0052"
+      },
+      {
+        "crate": "instant",
+        "version": "0.1.13",
+        "advisory": "RUSTSEC-2024-0384"
+      },
+      {
+        "crate": "paste",
+        "version": "1.0.15",
+        "advisory": "RUSTSEC-2024-0436"
+      },
+      {
+        "crate": "pin-utils",
+        "version": "0.1.1",
+        "advisory": "RUSTSEC-2026-0441"
+      },
+      {
+        "crate": "proc-macro-error2",
+        "version": "2.0.1",
+        "advisory": "RUSTSEC-2026-0173"
+      },
+      {
+        "crate": "rustls-pemfile",
+        "version": "2.2.0",
+        "advisory": "RUSTSEC-2025-0134"
+      },
+      {
+        "crate": "rustybuzz",
+        "version": "0.14.1",
+        "advisory": "RUSTSEC-2026-0206"
+      },
+      {
+        "crate": "rustybuzz",
+        "version": "0.20.1",
+        "advisory": "RUSTSEC-2026-0206"
+      },
+      {
+        "crate": "smallstr",
+        "version": "0.3.1",
+        "advisory": "RUSTSEC-2026-0215"
+      },
+      {
+        "crate": "ttf-parser",
+        "version": "0.20.0",
+        "advisory": "RUSTSEC-2026-0192"
+      },
+      {
+        "crate": "ttf-parser",
+        "version": "0.21.1",
+        "advisory": "RUSTSEC-2026-0192"
+      },
+      {
+        "crate": "ttf-parser",
+        "version": "0.25.1",
+        "advisory": "RUSTSEC-2026-0192"
+      },
+      {
+        "crate": "zbus_names",
+        "version": "4.3.5",
+        "advisory": "RUSTSEC-2026-0371"
+      },
+      {
+        "crate": "zvariant",
+        "version": "5.15.1",
+        "advisory": "RUSTSEC-2026-0370"
+      },
+      {
+        "crate": "zvariant_derive",
+        "version": "5.15.1",
+        "advisory": "RUSTSEC-2026-0372"
+      }
+    ],
+    "cargo_deny": {
+      "advisories": "failed",
+      "licenses": "passed",
+      "bans": "passed",
+      "sources": "passed"
+    }
+  },
+  "inventory": {
+    "locked_workspace_dependencies": 812,
+    "notice_texts": 389,
+    "mpl_archives": 3
+  },
+  "windows_after": {
+    "home": {
+      "first_ms": 142.19,
+      "repeat_ms": {
+        "min": 38.11,
+        "median": 47.8,
+        "p95": 56.76,
+        "max": 62.39
+      },
+      "all_ms": [
+        142.19,
+        50.07,
+        43.17,
+        48.56,
+        43.64,
+        40.88,
+        49.51,
+        42.09,
+        50.48,
+        38.2,
+        42.55,
+        62.39,
+        39.48,
+        47.03,
+        55.36,
+        38.11,
+        50.81,
+        51.21,
+        42.85,
+        56.76,
+        50.49
+      ],
+      "first_stages_ms": {
+        "home-frame": 142.19,
+        "home-paint": 123.78,
+        "home-show": 123.73,
+        "home-controls": 111.27,
+        "home-window": 108.84,
+        "home-class": 106.55,
+        "home-data": 100.87,
+        "main": 92.61
+      },
+      "repeat_stage_medians_ms": {
+        "home-frame": 47.8,
+        "home-paint": 34.68,
+        "home-show": 34.63,
+        "home-controls": 23.97,
+        "home-window": 21.74,
+        "home-class": 19.48,
+        "home-data": 14.31,
+        "main": 13.85
+      },
+      "reuse_window_ms": {
+        "min": 23.18,
+        "median": 30.45,
+        "p95": 50.43,
+        "max": 50.43
+      },
+      "idle": {
+        "duration_s": 10.0,
+        "machine_pct": 0.0,
+        "machine_pct_subwindows": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "one_core_pct": 0.0,
+        "working_set_MB": 20.64,
+        "private_commit_MB": 5.1
+      }
+    },
+    "editor": {
+      "open_txt_to_content_ms": 1278.81,
+      "idle": {
+        "duration_s": 10.0,
+        "machine_pct": 0.098,
+        "machine_pct_subwindows": [
+          0.0,
+          0.098,
+          0.098,
+          0.146,
+          0.146
+        ],
+        "one_core_pct": 1.562,
+        "working_set_MB": 65.31,
+        "private_commit_MB": 105.3
+      },
+      "characters": 100,
+      "post_to_frame_ms": {
+        "min": 3.71,
+        "median": 6.34,
+        "p95": 8.24,
+        "max": 11.24
+      },
+      "dispatch_to_frame_ms": {
+        "min": 3.59,
+        "median": 6.23,
+        "p95": 8.1,
+        "max": 11.08
+      },
+      "scroll_frames": 254,
+      "scroll_seconds": 2.539,
+      "render_fps": 100.2,
+      "frame_intervals_ms": {
+        "min": 5.33,
+        "median": 10.0,
+        "p95": 12.16,
+        "max": 14.26
+      }
+    }
+  },
+  "open_documents_after": [
+    {
+      "format": ".docx",
+      "bytes": 38029,
+      "samples_ms": [
+        717.07,
+        660.96,
+        676.87,
+        653.79,
+        692.19
+      ],
+      "summary_ms": {
+        "min": 653.79,
+        "median": 676.87,
+        "p95": 717.07,
+        "max": 717.07
+      }
+    },
+    {
+      "format": ".pdf",
+      "bytes": 23352,
+      "samples_ms": [
+        633.62,
+        648.29,
+        632.87,
+        644.72,
+        695.66
+      ],
+      "summary_ms": {
+        "min": 632.87,
+        "median": 644.72,
+        "p95": 695.66,
+        "max": 695.66
+      }
+    },
+    {
+      "format": ".pdf",
+      "bytes": 315370,
+      "samples_ms": [
+        662.57,
+        683.04,
+        663.13,
+        670.47,
+        666.35
+      ],
+      "summary_ms": {
+        "min": 662.57,
+        "median": 666.35,
+        "p95": 683.04,
+        "max": 683.04
+      }
+    }
+  ],
+  "edge_offline_100_page_docx_after": [
+    {
+      "shell_ms": 517.8999999761581,
+      "worker_and_docx_ms": 69.39999997615814,
+      "second_docx_ms": 17.600000023841858,
+      "blocks": 699
+    },
+    {
+      "shell_ms": 300.6999999284744,
+      "worker_and_docx_ms": 67.70000004768372,
+      "second_docx_ms": 14.199999928474426,
+      "blocks": 699
+    },
+    {
+      "shell_ms": 289.90000009536743,
+      "worker_and_docx_ms": 129.29999995231628,
+      "second_docx_ms": 45.39999997615814,
+      "blocks": 699
+    },
+    {
+      "shell_ms": 333.7999999523163,
+      "worker_and_docx_ms": 65.10000002384186,
+      "second_docx_ms": 13.300000071525574,
+      "blocks": 699
+    },
+    {
+      "shell_ms": 451.09999990463257,
+      "worker_and_docx_ms": 99.79999995231628,
+      "second_docx_ms": 22.600000023841858,
+      "blocks": 699
+    }
+  ],
+  "windows_stress_open": [
+    {
+      "format": ".docx",
+      "bytes": 42466,
+      "samples_ms": [
+        758.56,
+        695.18,
+        708.55
+      ],
+      "summary_ms": {
+        "min": 695.18,
+        "median": 708.55,
+        "p95": 758.56,
+        "max": 758.56
+      }
+    },
+    {
+      "format": ".pdf",
+      "bytes": 523793,
+      "samples_ms": [
+        682.07,
+        684.42,
+        681.33
+      ],
+      "summary_ms": {
+        "min": 681.33,
+        "median": 682.07,
+        "p95": 684.42,
+        "max": 684.42
+      }
+    },
+    {
+      "format": ".docx",
+      "bytes": 8705027,
+      "samples_ms": [
+        3919.56,
+        4125.87,
+        4321.7
+      ],
+      "summary_ms": {
+        "min": 3919.56,
+        "median": 4125.87,
+        "p95": 4321.7,
+        "max": 4321.7
+      }
+    }
+  ],
+  "packaging": {
+    "origin": "local QA candidates only",
+    "packages": {
+      "Glyph-0.1.0-windows-x64-setup.exe": {
+        "sha256": "b83cb05933fc367174d6684bbed95a8e14a27ea2f1b6d3fded34363a3775eecc",
+        "bytes": 12106783
+      },
+      "Glyph-0.1.0-windows-x64.zip": {
+        "sha256": "f9a76267d05c699e92ee51a26b4f99ad3074f10d137b3f5c6bfbdc03492ab9ab",
+        "bytes": 11928172
+      },
+      "Glyph-0.1.0-web.zip": {
+        "sha256": "408a0c6cf4798bd78adbceec655e66f8f18fd80b41f4eccf4e1a8f017d54ac99",
+        "bytes": 3382881
+      }
+    }
+  },
+  "privacy": {
+    "checked": "source tree, extracted/embedded WASM, native payloads, portable archive, NSIS installer as bytes, Web ZIP, unmodified MPL notice archives where present",
+    "flagged": 0
+  }
+}

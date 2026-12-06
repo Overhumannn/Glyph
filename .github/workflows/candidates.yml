@@ -1,0 +1,123 @@
+name: Release candidates
+on: [workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  verification:
+    uses: ./.github/workflows/checks.yml
+
+  packages:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-latest, platform: windows, target: x86_64-pc-windows-msvc}
+          - {os: ubuntu-24.04, platform: linux, target: x86_64-unknown-linux-gnu}
+          - {os: macos-15, platform: macos, target: aarch64-apple-darwin}
+          - {os: ubuntu-24.04, platform: web, target: wasm32-wasip1}
+    runs-on: ${{ matrix.os }}
+    env:
+      PLATFORM: ${{ matrix.platform }}
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python tools/check_distribution.py --history .
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $kits = Join-Path (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows Kits\Installed Roots').KitsRoot10 'bin'
+          $fxc = Get-ChildItem "$kits/*/x64/fxc.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$fxc) { throw 'Missing Windows SDK' }
+          "GPUI_FXC_PATH=$($fxc.FullName)" >> $env:GITHUB_ENV
+          $nsis = Join-Path ${env:ProgramFiles(x86)} 'NSIS/makensis.exe'
+          if (!(Test-Path $nsis)) { choco install nsis -y --no-progress }
+          if (!(Test-Path $nsis)) { throw 'Missing NSIS' }
+          "MAKENSIS=$nsis" >> $env:GITHUB_ENV
+      - if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y cmake clang pkg-config imagemagick dpkg-dev xvfb mesa-vulkan-drivers libfontconfig1-dev libfreetype6-dev libxkbcommon-dev libxkbcommon-x11-dev libxcb1-dev libxcb-xkb-dev libxcb-xfixes0-dev libx11-xcb-dev libwayland-dev libvulkan-dev libasound2-dev
+          curl --fail --location --retry 3 https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage -o "$RUNNER_TEMP/linuxdeploy.AppImage"
+          echo "c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d  $RUNNER_TEMP/linuxdeploy.AppImage" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/linuxdeploy.AppImage"
+          echo "LINUXDEPLOY=$RUNNER_TEMP/linuxdeploy.AppImage" >> "$GITHUB_ENV"
+      - name: Build, package and inspect
+        shell: bash
+        run: |
+          rustup toolchain install 1.96.0 --profile minimal --target "$TARGET"
+          rustup override set 1.96.0
+          if [ "$PLATFORM" = web ]; then
+            python web/build.py dist/input/Glyph.html
+            python tools/dependency_inventory.py glyph-web "$TARGET" dist/licenses
+            CARGO_TARGET_DIR="$RUNNER_TEMP/wasm-rebuild" python web/build.py "$RUNNER_TEMP/Glyph.html"
+            cmp dist/input/Glyph.html "$RUNNER_TEMP/Glyph.html"
+            python tools/check_distribution.py dist/input/Glyph.html
+            python tools/package_release.py web dist/web --binary dist/input --inventory dist/licenses
+          else
+            args=(-p glyph --bin glyph)
+            if [ "$PLATFORM" = windows ]; then args+=(--features packaged-library --bin glyph-home); fi
+            python tools/release_env.py "$TARGET" "${args[@]}"
+            python tools/dependency_inventory.py glyph "$TARGET" dist/licenses
+            for f in "target/$TARGET/release/glyph" "target/$TARGET/release/glyph.exe" "target/$TARGET/release/glyph-home.exe"; do
+              if [ -f "$f" ]; then python tools/check_distribution.py "$f"; fi
+            done
+            python tools/package_release.py "$PLATFORM" "dist/$PLATFORM" --binary "target/$TARGET/release" --inventory dist/licenses
+          fi
+          python tools/check_distribution.py "dist/$PLATFORM"
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem dist/windows/*-setup.exe
+          $proc = Start-Process $setup -ArgumentList '/S' -Wait -PassThru -WindowStyle Hidden
+          if ($proc.ExitCode) { throw 'Installer failed' }
+          python tools/test_crash_windows.py "$env:LOCALAPPDATA/Programs/Glyph/Glyph.exe"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $proc = Start-Process "$env:LOCALAPPDATA/Programs/Glyph/Uninstall.exe" -ArgumentList '/S' -Wait -PassThru -WindowStyle Hidden
+          if ($proc.ExitCode) { throw 'Uninstall failed' }
+      - if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get install -y ./dist/linux/*.deb
+          xvfb-run -a python3 tools/test_native_open.py /usr/bin/glyph
+          artifact=$(realpath dist/linux/*.AppImage)
+          cd "$RUNNER_TEMP"
+          "$artifact" --appimage-extract >/dev/null
+          xvfb-run -a python3 "$GITHUB_WORKSPACE/tools/test_native_open.py" "$PWD/squashfs-root/AppRun"
+      - if: runner.os == 'macOS'
+        run: |
+          sudo installer -pkg "$(find dist/macos -name '*.pkg')" -target /
+          codesign --verify --deep --strict /Applications/Glyph.app
+          python3 tools/test_native_open.py /Applications/Glyph.app/Contents/MacOS/Glyph
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: candidate-${{ matrix.platform }}
+          path: dist/${{ matrix.platform }}
+          if-no-files-found: error
+          retention-days: 7
+
+  source:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: python tools/package_release.py source dist/source
+      - run: python tools/check_distribution.py --history . dist/source
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: candidate-source
+          path: dist/source
+          if-no-files-found: error
+
+  acceptance:
+    runs-on: ubuntu-24.04
+    needs: [packages, source, verification]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: grep -Fx 'READY FOR RELEASE' RELEASE_READINESS.md

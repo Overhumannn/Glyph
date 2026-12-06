@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru" data-theme="system">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Glyph</title>
+<link rel="icon" href="glyph-logo.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <button class="brand" id="home" title="Библиотека Glyph"><img src="glyph-logo.png" alt=""><strong>Glyph</strong></button>
+  <div id="doc-title" hidden><input id="title" aria-label="Название документа" maxlength="150"><button id="favorite" aria-label="В избранное">☆</button></div>
+  <span class="spacer"></span>
+  <button id="original-pdf" hidden>Оригинал PDF</button>
+  <button id="download" class="primary" hidden>Сохранить файл</button>
+  <label class="theme-button" title="Оформление"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a9 9 0 1 0 0 18c1.8 0 2.5-1.5 1.6-2.8-.9-1.5.1-3.2 2-3.2h1.9c2.1 0 3.5-1.7 3.5-3.8C21 6.5 16.7 3 12 3Z"/><g fill="currentColor" stroke="none"><circle cx="7.8" cy="11" r="1.4"/><circle cx="11.3" cy="7.5" r="1.4"/><circle cx="16.1" cy="9" r="1.4"/></g></svg><select id="theme" aria-label="Оформление">
+    <option value="system">▣ Системная</option><option value="light">☀ Светлая</option><option value="dark">☾ Тёмная</option><option value="sepia">▤ Сепия</option><option value="cyberpunk">ϟ Киберпанк</option>
+  </select></label>
+</header>
+<main id="library">
+  <nav class="sidebar" aria-label="Библиотека">
+    <button data-section="all" aria-pressed="true"><span>⌂</span>Главная</button>
+    <button data-section="recent"><span>◷</span>Недавние</button>
+    <button data-section="favorites"><span>☆</span>Избранное</button>
+    <button data-section="trash"><span>⌫</span>Корзина</button>
+  </nav>
+  <section class="library-main">
+    <div class="section-head"><h1 id="section-heading">Рабочая область</h1><input type="search" id="search" aria-label="Поиск документов" placeholder="Поиск документов"></div>
+    <div id="quick" class="quick">
+      <button id="new" class="quick-card"><span class="tile-icon">＋</span><strong>Новый документ</strong><small>Начать с чистого листа</small></button>
+      <button id="open" class="quick-card"><span class="tile-icon">↥</span><strong>Открыть файл</strong><small>Word, PDF, Glyph или текст</small></button>
+    </div>
+    <div class="section-head"><h2 id="collection-heading">Недавно открытые</h2><button id="list-view" aria-label="Вид списка" aria-pressed="false">Список</button></div>
+    <div id="cards" class="cards"></div><button id="more-documents" hidden>Показать ещё</button><p id="empty"></p>
+  </section>
+</main>
+<div id="document-menu" role="menu" aria-label="Действия с документом" hidden></div>
+<main id="workspace" hidden>
+  <div id="menus" aria-label="Меню редактора"></div>
+  <div id="toolbar" role="toolbar" aria-label="Форматирование"></div>
+  <div id="editor-body">
+  <aside id="tab-rail" aria-label="Вкладки в документе">
+    <div class="rail-header"><strong>Вкладки в документе</strong><button type="button" id="add-tab" aria-label="Создать вкладку" title="Создать вкладку">＋</button></div>
+    <input id="tab-filter" type="search" placeholder="Поиск вкладок" aria-label="Поиск вкладок">
+    <div id="tab-list" role="navigation" aria-label="Список вкладок"></div>
+    <button id="find-document" type="button">Поиск по документу</button>
+  </aside>
+  <section id="find-bar" hidden aria-label="Поиск по документу">
+    <div class="rail-header"><strong>Поиск по документу</strong><button id="find-close" type="button" title="Закрыть поиск" aria-label="Закрыть поиск">×</button></div>
+    <input type="search" id="find-query" aria-label="Найти текст" placeholder="Найти текст">
+    <div class="find-line"><select id="find-scope" aria-label="Где искать"><option value="all">Все вкладки</option><option value="current">Текущая вкладка</option></select><button type="button" id="find-prev" title="Предыдущее совпадение" aria-label="Предыдущее совпадение">↑</button><button type="button" id="find-next" title="Следующее совпадение" aria-label="Следующее совпадение">↓</button></div>
+    <div id="find-count" role="status"></div><div id="find-results"></div>
+    <details><summary>Заменить</summary><div class="find-line"><input id="replacement" aria-label="Заменить на" placeholder="Заменить на"><button id="replace-all" type="button">Заменить все</button></div></details>
+  </section>
+  <div id="desk"><div id="sheet-wrap">
+    <div id="ruler" title="Нажмите, чтобы задать отступ абзаца" aria-hidden="true"></div>
+    <article id="sheet" class="document-sheet" contenteditable="true" spellcheck="true" lang="ru" role="textbox" aria-label="Текст документа" aria-multiline="true"></article>
+  </div></div></div>
+</main>
+<main id="pdf" hidden><div class="pdf-bar"><button id="edit-pdf">Редактировать копию текста</button><button id="save-pdf">Скачать исходный PDF</button></div><iframe title="Страницы PDF" id="pdf-pages"></iframe></main>
+<footer><span class="lamp" aria-hidden="true"></span><span id="status" role="status">Открытие библиотеки…</span><span id="import-warning" role="note" hidden></span><span class="spacer"></span><span id="word-count"></span></footer>
+<dialog id="dialog"><form method="dialog"><div class="section-head"><h2 id="dialog-title"></h2><button value="cancel" aria-label="Закрыть">×</button></div><div id="dialog-body"></div></form></dialog>
+<input type="file" id="file" accept=".glyph,.docx,.doc,.pdf,.txt" hidden>
+<input type="file" id="picture-file" accept="image/png,image/jpeg" hidden>
+<input type="file" id="snippet-file" accept=".json" hidden>
+<script type="application/json" id="import-tab-guides">[]</script>
+<script src="engine.js"></script>
+<script src="codec.js"></script>
+<script src="model.js"></script>
+<script src="library.js"></script>
+<script src="tabs.js"></script>
+<script src="recovery.js"></script>
+<script src="app.js"></script>
+</body></html>

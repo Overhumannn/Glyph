@@ -1,0 +1,19 @@
+# SPDX expressions accepted for this inventory. Additional terms require individual review.
+[licenses]
+exceptions = [
+    { crate = "cbindgen@=0.28.0", allow = ["MPL-2.0"] },
+    { crate = "dwrote@=0.11.5", allow = ["MPL-2.0"] },
+    { crate = "option-ext@=0.2.0", allow = ["MPL-2.0"] },
+]
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "CC0-1.0",
+    "ISC",
+    "MIT",
+    "NCSA",
+    "Unicode-3.0",
+    "Zlib",
+]

@@ -1,0 +1,96 @@
+name: Engineering checks
+on: [push, pull_request, workflow_dispatch, workflow_call]
+permissions:
+  contents: read
+
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y cmake clang pkg-config libfontconfig1-dev libfreetype6-dev libxkbcommon-dev libxkbcommon-x11-dev libxcb1-dev libxcb-xkb-dev libxcb-xfixes0-dev libx11-xcb-dev libwayland-dev libvulkan-dev libasound2-dev
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $kits = Join-Path (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows Kits\Installed Roots').KitsRoot10 'bin'
+          $fxc = Get-ChildItem "$kits/*/x64/fxc.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$fxc) { throw 'Install the Windows SDK shader compiler' }
+          "GPUI_FXC_PATH=$($fxc.FullName)" >> $env:GITHUB_ENV
+      - run: rustup toolchain install 1.96.0 --profile minimal --component rustfmt,clippy
+      - run: cargo +1.96.0 fmt --all -- --check
+      - run: cargo +1.96.0 clippy --workspace --locked --all-targets --all-features --release -- -D warnings
+      - run: cargo +1.96.0 test --workspace --locked --release
+      - run: cargo +1.96.0 build --workspace --locked --release --features glyph/packaged-library
+      - run: cargo +1.96.0 doc --workspace --locked --release --no-deps
+      - if: runner.os == 'Linux'
+        run: |
+          cargo +1.96.0 build --release --locked -p glyph-storage --example recovery_disk
+          sudo bash tools/test_low_space_linux.sh target/release/examples/recovery_disk
+      - if: runner.os == 'macOS'
+        run: python3 tools/test_native_open.py target/release/glyph
+      - if: runner.os == 'Windows'
+        run: python tools/test_crash_windows.py target/release/glyph.exe
+
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, engine: chromium }
+          - { os: ubuntu-24.04, engine: firefox }
+          - { os: macos-latest, engine: webkit }
+    runs-on: ${{ matrix.os }}
+    env:
+      GLYPH_TEST_ENGINE: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+      - run: rustup toolchain install 1.96.0 --profile minimal --target wasm32-wasip1
+      - run: rustup override set 1.96.0
+      - run: python3 web/build.py dist/Glyph.html
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx --no-install playwright install --with-deps "$GLYPH_TEST_ENGINE"
+      - run: node tools/test_web_library.cjs dist/Glyph.html
+      - run: node tools/test_web_tabs.cjs dist/Glyph.html
+      - run: node tools/test_web_recovery.cjs dist/Glyph.html
+      - run: node tools/test_web_word.cjs dist/Glyph.html
+      - run: node tools/test_web_scale.cjs dist/Glyph.html
+      - if: matrix.engine == 'chromium'
+        name: Round-trip visual regression with LibreOffice
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libreoffice-writer poppler-utils python3-pil
+          mkdir -p "$RUNNER_TEMP/visual"
+          fixture=crates/formats/tests/fixtures/structured-word.docx
+          node tools/test_web_word.cjs dist/Glyph.html "$fixture" "$RUNNER_TEMP/edited.docx"
+          soffice -env:UserInstallation=file://$RUNNER_TEMP/lo --headless --convert-to pdf --outdir "$RUNNER_TEMP/visual" "$fixture" "$RUNNER_TEMP/edited.docx"
+          /usr/bin/python3 tools/compare_rendered.py "$RUNNER_TEMP/visual/structured-word.pdf" "$RUNNER_TEMP/visual/edited.pdf" --single-edit
+      - if: runner.os == 'macOS'
+        run: |
+          sudo safaridriver --enable
+          python3 tools/test_safari.py dist/Glyph.html
+
+  dependencies:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.96.0 --profile minimal
+      - run: cargo +1.96.0 install --locked cargo-audit --version 0.22.2
+      - run: cargo +1.96.0 install --locked cargo-deny --version 0.19.9
+      - run: cargo +1.96.0 audit
+      - run: cargo +1.96.0 deny check

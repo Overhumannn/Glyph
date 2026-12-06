@@ -1,0 +1,117 @@
+{
+  "home": {
+    "first_ms": 139.34,
+    "repeat_ms": {
+      "min": 36.47,
+      "median": 40.89,
+      "p95": 63.63,
+      "max": 66.13
+    },
+    "all_ms": [
+      139.34,
+      54.97,
+      39.57,
+      40.25,
+      39.64,
+      63.63,
+      40.58,
+      52.19,
+      41.2,
+      38.33,
+      42.6,
+      39.28,
+      42.12,
+      44.58,
+      36.47,
+      62.69,
+      39.1,
+      49.34,
+      37.7,
+      50.56,
+      66.13,
+      45.87,
+      39.41,
+      36.83,
+      38.03
+    ],
+    "first_stages_ms": {
+      "home-frame": 139.34,
+      "home-paint": 128.98,
+      "home-show": 128.93,
+      "home-controls": 116.24,
+      "home-window": 113.83,
+      "home-class": 111.69,
+      "home-data": 105.18,
+      "main": 97.16
+    },
+    "repeat_stage_medians_ms": {
+      "home-frame": 40.89,
+      "home-paint": 32.81,
+      "home-show": 32.77,
+      "home-controls": 23.11,
+      "home-window": 20.95,
+      "home-class": 18.86,
+      "home-data": 13.8,
+      "main": 13.44
+    },
+    "reuse_window_ms": {
+      "min": 21.61,
+      "median": 25.93,
+      "p95": 52.71,
+      "max": 52.71
+    },
+    "idle": {
+      "duration_s": 30.0,
+      "machine_pct": 0.0,
+      "machine_pct_subwindows": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "one_core_pct": 0.0,
+      "working_set_MB": 20.41,
+      "private_commit_MB": 4.77
+    }
+  },
+  "editor": {
+    "open_txt_to_content_ms": 1327.77,
+    "idle": {
+      "duration_s": 30.0,
+      "machine_pct": 0.065,
+      "machine_pct_subwindows": [
+        0.065,
+        0.033,
+        0.081,
+        0.065,
+        0.081
+      ],
+      "one_core_pct": 1.042,
+      "working_set_MB": 62.16,
+      "private_commit_MB": 103.19
+    },
+    "characters": 160,
+    "post_to_frame_ms": {
+      "min": 3.25,
+      "median": 6.88,
+      "p95": 8.12,
+      "max": 9.04
+    },
+    "dispatch_to_frame_ms": {
+      "min": 3.19,
+      "median": 6.75,
+      "p95": 7.98,
+      "max": 8.91
+    },
+    "scroll_frames": 272,
+    "scroll_seconds": 2.725,
+    "render_fps": 100.0,
+    "frame_intervals_ms": {
+      "min": 5.1,
+      "median": 10.0,
+      "p95": 13.26,
+      "max": 15.6
+    }
+  }
+}
